@@ -65,7 +65,8 @@ def clean_build(box, command, clock):
 
 
 # Make before 4.0 opens the name with a backtick. In the sandbox Apple's make first complains about a cache.
-NO_WORK = re.compile(r"(?:g?make(?:\[\d+\])?: (?:error: couldn't create cache file .*|Nothing to be done for .*|['`].*' is up to date\.)\s*)+")
+NO_WORK = re.compile(r"(?:g?make(?:\[\d+\])?: (?:error: couldn't create cache file .*"
+                     r"|Nothing to be done for .*|['`].*' is up to date\.)\s*)+")
 
 
 def clean_check(box, command, known, limit):
@@ -334,7 +335,7 @@ def main():
     else:
         print(reporting.as_text(result, args.check), change, sep='\n\n', flush=True)
     if changed:
-        # The faults ran in the copy, so the report holds, but this may also be a check that reaches out.
+        # The faults ran in the copy, so the report holds.
         tell(changed)
         return 2
     try:
