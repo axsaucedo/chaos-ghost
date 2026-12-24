@@ -88,7 +88,7 @@ def make_box(project, extra_env, sandbox):
     if (temp + '/').startswith(project + '/'):
         raise Stop('the temporary folder is inside the project, set TMPDIR to another place')
     path = tempfile.mkdtemp(prefix='fp-', dir=temp)
-    box = {'path': path, 'src': path + '/src', 'project': project, 'sandbox': sandbox,
+    box = {'path': path, 'src': path + '/src', 'project': project, 'sandbox': sandbox, 'ran': 0,
            'env': commands_env(path + '/home', path + '/tmp', extra_env)}
     try:
         box['closed'] = main_checkout(project) if sandbox else []
@@ -169,6 +169,7 @@ def run(box, command, limit=None, network=False):
             took = time.monotonic() - start
         finally:
             end_all(box, process)
+            box['ran'] = int(time.time())
         out.seek(0)
         return code, took, out.read(MOST_OUTPUT).decode('utf-8', 'replace')
 
@@ -230,11 +231,9 @@ def state(box, name):
 
 
 def put(box, files):
-    """Writes files into the copy, or removes those with None, in the next whole second, because build caches compare times."""
-    if not files:
-        return
-    second = int(time.time())
-    while int(time.time()) == second:
+    """Writes files into the copy, or removes those with None. Build caches compare times, so a write waits until the
+    whole second in which the last command ended is over."""
+    while files and int(time.time()) <= box['ran']:
         time.sleep(0.01)
     for name, kept in files.items():
         path = os.path.join(box['src'], name)
