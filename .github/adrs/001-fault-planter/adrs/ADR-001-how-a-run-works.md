@@ -26,7 +26,7 @@ Faults are edits to one line of a tracked file: operators, true and false, numbe
 
 A path is a test when one of its parts, split at `/ . _ -`, is test, tests, testing, testdata, spec, specs, fixture(s), snapshot(s) or conftest. Folders that start with a dot, docs, example(s), benchmark(s), bench, perf and vendor are not source, and neither are `.min.js` files.
 
-Every write waits for the next whole second, because build caches compare times. After each fault every source file that differs from the clean copy is put back the same way.
+Build caches compare times, so a write waits until the whole second in which the last command ended is over. Two writes with no command between them need no wait. After each fault every source file that differs from the clean copy is put back the same way.
 
 ## The outcome of a fault
 
