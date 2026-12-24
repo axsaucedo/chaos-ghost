@@ -25,7 +25,7 @@ Commands run with `/bin/sh -c` in the top folder of the copy.
 
 Faults are taken in rounds, one per file and round, in an order that the seed decides. The run stops when the budget or the count is used. So one seed gives one order, and a longer budget only adds to it. If the clean runs alone use the budget, the run ends with status 2 and says what budget is needed.
 
-`--since REF` compares the files as they are, uncommitted and untracked ones included, with the merge base of REF and HEAD.
+`--since REF` compares the files as they are, uncommitted and untracked ones included, with the merge base of REF and HEAD. REF is resolved in the real repository, before the copy is made. Everywhere else, too, a tracked file means one that git does not ignore, so new files count.
 
 ## Exit status
 
@@ -33,7 +33,7 @@ Faults are taken in rounds, one per file and round, in an order that the seed de
 - 1: at least one was missed or timed out.
 - 2: usage error, no valid fault, or a run that cannot be made or trusted. The reason is on standard error.
 
-Past bugs that go unnoticed do not change it. There is no pass mark.
+Past bugs that go unnoticed do not change it. With `--count 0` the status is 0 once at least one past fix was run, and past fixes may use the whole budget. There is no pass mark.
 
 ## The report
 
@@ -43,13 +43,13 @@ In this order: flaky and always failing checks; `caught 57 of 77`; the counts of
 
 ```
 summary   caught, missed, invalid, timeout, harmless, places, seed, exit
-faults[]  id, file, line, before, after, outcome, checks[]
-past[]    commit, subject, changed_test, outcome, checks[], diff
+faults[]  id, file, line, before, after, outcome, checks[], commands[]
+past[]    commit, subject, changed_test, outcome, checks[], commands[], diff
 checks[]  name, command, state, caught
 notes[]   strings
 ```
 
-`outcome` is caught, missed, invalid, timeout or harmless, and for a past fix also skipped. `line` counts from 1. `before` and `after` are the whole line without the spaces around it. `checks[]` in a fault holds the names that caught it and is empty for "check unknown". `state` is steady, flaky or failing. `places` counts the faults that could be planted. `exit` equals the exit status. `faults[]` stands in the order they ran.
+`outcome` is caught, missed, invalid, timeout or harmless, and for a past fix also skipped. `line` counts from 1. `before` and `after` are the whole line without the spaces around it. `checks[]` in a fault holds the names that caught it and is empty for "check unknown". `commands[]` holds the check commands that caught it. `state` is steady, flaky or failing. `places` counts the faults that could be planted. `exit` equals the exit status. `faults[]` stands in the order they ran.
 
 With status 2 there may be no JSON.
 

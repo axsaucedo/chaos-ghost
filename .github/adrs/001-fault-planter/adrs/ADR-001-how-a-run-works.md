@@ -30,9 +30,11 @@ Every write waits for the next whole second, because build caches compare times.
 
 ## The outcome of a fault
 
+Every check command runs for every fault that builds, also after one has caught it.
+
 - **invalid**: the build command, which also builds the tests, fails. It must pass on the clean copy. Without one, every failure counts as caught and a note says so.
 - **timeout**: the check runs longer than 5 times the slowest clean run plus 10 seconds, and again with twice the limit.
-- **caught**: a named check fails that failed in no clean run. If no such name appears, it is caught with "check unknown" when the command exits non-zero and every clean run exited 0.
+- **caught**: a named check fails that failed in no clean run. If the output names no failing check at all, a non-zero exit is caught, "check unknown". If it names only flaky or always failing checks, it is missed.
 - **missed**: everything else.
 - **harmless**: marked so, see ADR-002. It is not run.
 
@@ -44,7 +46,7 @@ Nine line patterns, one list for all runners, read every output. A name seen pas
 
 The clean project runs three times before the first fault and once after the last. A check that disagrees with itself is flaky. One that always fails is listed as failing. Neither ever counts as a catch. If the command fails on the clean project and no failing check can be named, the run stops with status 2.
 
-Three clean runs miss a check that fails 1 time in 4 almost every second time. So when one check alone catches a fault, the same fault runs again. If the check passes this time it is flaky, and all earlier outcomes are worked out again without it. After three confirmed catches a check is trusted.
+Three clean runs miss a check that fails 1 time in 4 almost every second time. So when one check alone, or "check unknown", catches a fault, the same fault runs again. If the check passes this time it is flaky, and all earlier outcomes are worked out again without it. For "check unknown", a second run that passes makes the fault missed, with a note. After three confirmed catches a check is trusted.
 
 ## Past bugs
 
