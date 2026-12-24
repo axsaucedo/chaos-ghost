@@ -59,5 +59,14 @@ class Case(unittest.TestCase):
 
     def tool(self, project, *options, env={}):
         process = self.start(project, *options, env=env)
-        out, err = process.communicate()
+        try:
+            out, err = process.communicate(timeout=300)  # none takes a third of it, also on a busy machine
+        except subprocess.TimeoutExpired:
+            process.terminate()  # it still removes its copy
+            try:
+                process.communicate(timeout=30)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.communicate()
+            raise
         return process.returncode, out, err
