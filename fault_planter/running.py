@@ -124,7 +124,13 @@ def not_copied(folder, names):
     return [name for name in names if name == '.git' or odd(name)]
 
 
+def ignore_signals():
+    for number in signal.SIGINT, signal.SIGTERM, signal.SIGHUP:
+        signal.signal(number, signal.SIG_IGN)
+
+
 def remove_box(box):
+    ignore_signals()
     try:
         shutil.rmtree(box['path'])
     except OSError:

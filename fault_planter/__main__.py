@@ -342,12 +342,13 @@ def main():
 
 
 def interrupt(*_):
+    running.ignore_signals()  # a second one must not stop the clean-up
     raise KeyboardInterrupt
 
 
 if __name__ == '__main__':
-    signal.signal(signal.SIGTERM, interrupt)
-    signal.signal(signal.SIGHUP, interrupt)
+    for number in signal.SIGINT, signal.SIGTERM, signal.SIGHUP:
+        signal.signal(number, interrupt)
     try:
         status = main()
     except Stop as stop:
