@@ -276,6 +276,11 @@ def measure(args, box, base, marks, clock):
     return {'summary': summary, 'faults': done, 'past': past, 'checks': checks, 'notes': notes}
 
 
+def tell(changed):
+    if changed:
+        say('\n  '.join(['the project changed during the run, by a command or by somebody else:', *changed]))
+
+
 def main():
     args = options()
     clock = budget.start(args.budget)
@@ -294,7 +299,7 @@ def main():
     commit = history.head(project)
     marks, marked = history.harmless(project, base)
     start = time.monotonic()
-    before = running.witness(project)
+    before, result = running.witness(project), None
     clock['end'] -= time.monotonic() - start  # the same walk comes again at the end
     try:
         box = running.make_box(project, dict(args.env), not args.no_sandbox)
@@ -305,33 +310,35 @@ def main():
     finally:
         after = running.witness(project)
         changed = sorted(p for p in before.keys() | after.keys() if before.get(p) != after.get(p))
-        if changed:
-            say('the project changed during the run, by a command or by somebody else:')
-            for path in changed:
-                say('  ' + path)
-    if changed:
-        raise Stop('the project changed during the run')
+        if not result:
+            tell(changed)
     result['notes'] += marked
     count, planted = result['summary'], len(result['faults']) - result['summary']['harmless']
-    status = count['exit']
-    if status == 2:
+    if count['exit'] == 2:
+        tell(changed)
         raise Stop('no valid fault' + (
             f', all {planted} do not build' if planted else
             ', and no past fix that can be undone' if args.count == 0 or not count['places'] else
             f", all {count['places']} are marked as harmless" if count['harmless'] == count['places'] else
             ', the budget ended the run before the first one'))
+    if changed:
+        count['exit'] = 2
     new, content = record.entry(project, commit, args, result), record.read(kept)
     change = record.change(content, new)
     if args.json:
-        print(reporting.as_json(result))
+        print(reporting.as_json(result), flush=True)
         say(change)
     else:
-        print(reporting.as_text(result, args.check), change, sep='\n\n')
+        print(reporting.as_text(result, args.check), change, sep='\n\n', flush=True)
+    if changed:
+        # The faults ran in the copy, so the report holds, but this may also be a check that reaches out.
+        tell(changed)
+        return 2
     try:
         record.append(kept, content, new)
     except OSError as error:
         say(f'the record cannot be written: {error}')
-    return status
+    return count['exit']
 
 
 def interrupt(*_):
