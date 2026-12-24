@@ -108,6 +108,36 @@ class Past(History):
         self.assertIn('no past fix', err)
 
 
+# TAP by hand. early and late fail on fixed run numbers, real looks at the source.
+SHAKY = '''
+n=$(($(cat count 2>/dev/null) + 1)); echo $n >count
+say() { [ $1 = 0 ] && echo "ok 1 - $2" || echo "not ok 1 - $2"; }
+[ $n != 4 ]; say $? early
+[ $n != 6 ] && [ $n != 7 ] && [ $n != 10 ]; say $? late
+grep -q 2 real.py; say $? real
+'''
+
+
+class PastFlaky(History):
+    source = 'real program'  # the shell counts the runs and grep looks at the file
+
+    def test_a_past_fix_is_not_noticed_by_a_flaky_check(self):
+        project = self.project({'real.py': 'r = 1\n', 'b.py': 'b = 1\n', 'c.py': 'c = 1\n', 'tap.sh': SHAKY})
+        for name in 'real', 'b', 'c':
+            self.commit(project, 'fix ' + name, {name + '.py': name[0] + ' = 2\n'})
+        status, result = self.past(project, '--check', 'sh tap.sh')
+        # After three clean runs, early fails for c in run 4 and not in 5. late fails for b in 6 and again in 7, so it is
+        # believed until it also fails in the last clean run, which is 10. real fails in 8 and 9.
+        self.assertEqual([(past['subject'], past['outcome'], past['checks'], past['commands']) for past in result['past']], [
+            ('fix c', 'missed', [], []), ('fix b', 'missed', [], []), ('fix real', 'caught', ['real'], ['sh tap.sh'])])
+        # caught counts planted faults, and here there are none.
+        self.assertEqual({check['name']: (check['state'], check['caught']) for check in result['checks']},
+                         {'early': ('flaky', 0), 'late': ('flaky', 0), 'real': ('steady', 0)})
+        self.assertEqual(list(result), ['summary', 'faults', 'past', 'checks', 'notes'])
+        self.assertEqual(list(result['past'][0]), ['commit', 'subject', 'changed_test', 'outcome', 'checks', 'commands', 'diff'])
+        self.assertEqual(status, 0)
+
+
 class PastDamage(History):
     source = 'real program'  # the disk says what is left
 
