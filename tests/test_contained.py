@@ -133,6 +133,25 @@ class Copy(Case):
         self.git(linked, 'commit', '-q', '-m', 'on the side')
         self.clean(linked, 'test -f side.py && git log --format=%s | grep "on the side"')
 
+    def test_a_linked_worktree_cannot_read_the_main_checkout(self):
+        main = self.project({'lib/step.py': 'STEP = 1\n', '.gitignore': 'tools\nbox\ntrees\n'})
+        for folder in 'tools', 'box':
+            os.mkdir(f'{main}/{folder}')
+        with open(main + '/tools/hello', 'w') as f:
+            f.write('echo hello\n')
+        with open(main + '/lib/new.py', 'w') as f:
+            f.write('NEW = 1\n')
+        # An editable install puts the main checkout on Python's path like this.
+        load = 'cd / && PYTHONPATH="$MAIN/lib" python3 -c "import step"'
+        reach = f'({load}) || cat "$MAIN/lib/step.py" || cat "$MAIN/lib/new.py"'
+        # Tools that git ignores there, and a temporary folder there, still work.
+        works = 'test "$(sh "$MAIN/tools/hello")" = hello && test -f lib/step.py && git status && touch "$TMPDIR/x"'
+        self.assertEqual(subprocess.run(['/bin/sh', '-c', load], env=os.environ | {'MAIN': main}).returncode, 0)
+        for linked in self.dir + '/beside', main + '/trees/inside':
+            self.git(main, 'worktree', 'add', '-q', '--detach', linked)
+            for more in {}, {'TMPDIR': main + '/box'}:
+                self.clean(linked, f'{works} && ! ( {reach} )', '--env', 'MAIN=' + main, env=more)
+
     def test_only_named_variables_reach_a_command(self):
         self.clean(self.project(ONE_FAULT), 'test -z "$NOT_GIVEN" && test "$GIVEN" = "a b=c"',
                    '--env', 'GIVEN=a b=c', env={'NOT_GIVEN': 'x'})
