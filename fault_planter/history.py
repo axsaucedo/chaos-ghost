@@ -1,5 +1,5 @@
 """What git knows: past fixes that can be undone, and the lines that a branch changes."""
-import os, re
+import os, re, time
 
 from . import faults
 from .running import Stop, git
@@ -34,17 +34,20 @@ def printable(content):
     return os.fsencode(content).decode('utf-8', 'replace')
 
 
-def past_fixes(box, most):
-    """The fixes, newest first, until so many can be undone, and why there are none.
+def past_fixes(box, most, until):
+    """The fixes, newest first, until so many can be undone or the time is up, and what to say about it.
 
     It runs before the first command, so git never reads settings that faulty code wrote into the copy."""
     src = box['src']
     if git(src, 'rev-parse', '--is-shallow-repository').strip() == 'true':
-        return [], 'a shallow clone has no usable history'
+        return [], 'none, a shallow clone has no usable history'
     log = git(src, 'log', '-z', '--min-parents=1', '--max-parents=1', '--format=%H%x00%s%x00%b').split('\0')
-    found, undone = [], 0
+    found, undone, said = [], 0, ''
     for commit, subject, body in zip(log[::3], log[1::3], log[2::3]):
         if undone == most:
+            break
+        if time.monotonic() > until:
+            said = 'the budget ended the search in the history'
             break
         if NO_FIX.match(subject) or not (FIX.search(subject) or CLOSES.search(f'{subject}\n{body}')):
             continue
@@ -59,7 +62,7 @@ def past_fixes(box, most):
         found.append({'commit': commit, 'subject': printable(subject), 'files': files, 'diff': printable(diff),
                       'changed_test': any(map(faults.is_test, names)) or any(old[1] != new[1] for _, old, new in sides),
                       'outcome': 'skipped', 'checks': [], 'commands': []})
-    return found, '' if found else 'no fix in the history that changes source'
+    return found, said or ('' if found else 'none, no fix in the history that changes source')
 
 
 def undo(src, commit, source):
@@ -92,6 +95,13 @@ def undo(src, commit, source):
     return files, diff
 
 
+def head(project):
+    try:
+        return git(project, 'rev-parse', '--verify', '-q', 'HEAD').strip()
+    except Stop:
+        return None  # nothing is committed yet
+
+
 def merge_base(project, ref):
     try:
         commit = git(project, 'rev-parse', '--verify', '--end-of-options', ref + '^{commit}').strip()
@@ -101,6 +111,30 @@ def merge_base(project, ref):
         return git(project, 'merge-base', commit, 'HEAD').strip()
     except Stop:
         raise Stop(f'--since {ref}: it has no commit in common with the project as it is')
+
+
+def harmless(project, base):
+    """The ids that are marked as harmless, and notes. An edit made beside the change under test does not count."""
+    name = '.fault-planter/harmless.txt'
+    committed = text(project, f"{base or 'HEAD'}:{name}")
+    marks = set()
+    for number, line in enumerate(committed.split('\n'), 1):
+        words = line.partition('#')[0].split(maxsplit=1)
+        if len(words) == 1:
+            raise Stop(f'{name} line {number}: {words[0]} is marked without a reason')
+        if words:
+            marks.add(words[0])
+    now = ''
+    if os.path.isfile(f'{project}/{name}'):
+        with open(f'{project}/{name}', 'rb') as f:
+            now = os.fsdecode(f.read())
+    notes = []
+    if now.split() != committed.split():
+        notes.append(f'{name} was edited ' + ('after the merge base' if base else 'and not committed')
+                     + ', and the edit has no effect')
+    if marks and not base:
+        notes.append(f'{name}: the tool cannot tell who committed a mark, --since REF takes only those from before a branch')
+    return marks, notes
 
 
 def changed_lines(box, base):

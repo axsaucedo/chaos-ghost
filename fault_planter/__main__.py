@@ -1,7 +1,7 @@
 """python3 -m fault_planter PROJECT [options]"""
-import argparse, os, shlex, signal, sys, traceback
+import argparse, os, shlex, signal, sys, time, traceback
 
-from . import faults, history, naming, reporting, running
+from . import budget, faults, history, naming, record, reporting, running
 from .running import Stop
 
 
@@ -29,10 +29,13 @@ def options():
     parser.add_argument('--setup', metavar='CMD', help='runs once in the clean copy, with the network open')
     parser.add_argument('--env', metavar='NAME=VALUE', type=variable, action='append', default=[],
                         help='passed to every command, may be repeated')
+    parser.add_argument('--budget', metavar='TIME', type=budget.parse, default=600,
+                        help='90s, 30m or 8h, clean runs included (10m)')
     parser.add_argument('--count', metavar='N', type=whole, help='at most N planted faults (no limit)')
     parser.add_argument('--past', metavar='N', type=whole, default=10, help='at most N past fixes to undo (10)')
     parser.add_argument('--seed', metavar='N', type=int, default=1, help='repeats a sample (1)')
     parser.add_argument('--since', metavar='REF', help='plants only in lines changed since REF, and undoes no past fix')
+    parser.add_argument('--record', metavar='FILE', help=f'where the dated record goes ({record.USUAL})')
     parser.add_argument('--json', action='store_true', help='JSON on standard output')
     parser.add_argument('--no-sandbox', action='store_true', help='runs without containment')
     args = parser.parse_args()
@@ -44,21 +47,33 @@ def tail(output):
     return '\n'.join('  ' + line for line in output.strip().splitlines()[-20:])
 
 
-def clean_build(box, command):
-    code, took, output = running.run(box, command)
+def clean_run(box, command, clock, network=False):
+    """One run on the clean project before the first fault. The budget ends one that hangs."""
+    code, took, output = running.run(box, command, budget.left(clock), network)
+    if code is None and budget.left(clock) <= 0:
+        raise Stop(f"the budget of {budget.spell(clock['seconds'])} ended this before the first clean run, "
+                   f'and it needs more: {command}')
+    return code, took, output
+
+
+def clean_build(box, command, clock):
+    code, took, output = clean_run(box, command, clock)
     if code != 0:
         raise Stop(f'the build fails on the clean project: {command}\n{tail(output)}')
+    clock['builds'] += took
     return limit_for(took)
 
 
-def clean_check(box, command, known):
+def clean_check(box, command, known, limit):
     """A named check may fail on the clean project. A failure without a name leaves nothing to compare with."""
-    code, took, output = running.run(box, command)
+    code, took, output = running.run(box, command, limit)
+    if code is None and took >= limit:
+        return None, took
     names = {} if code is None else naming.read(output)
     if code != 0 and not any(names.values()):
         raise Stop(f'the check fails on the clean project, and names no check that fails: {command}\n{tail(output)}')
     naming.learn_clean(known, command, names)
-    return limit_for(took)
+    return code, took
 
 
 def limit_for(took):
@@ -75,10 +90,10 @@ def attempt(box, command, limit):
     return code, {} if code is None else naming.read(output)
 
 
-def builders(args, box, by_file):
+def builders(args, box, by_file, clock):
     """The build command for each language with its time limit, and notes on the languages that have none."""
     if args.build:
-        limit = clean_build(box, args.build)
+        limit = clean_build(box, args.build, clock)
         return {name: (args.build, limit) for name in faults.LANGUAGES}, []
     found, notes = {}, []
     for name, (*_, build) in faults.LANGUAGES.items():
@@ -88,8 +103,9 @@ def builders(args, box, by_file):
         why = 'there is no usual build command'
         if build:
             say(f'clean build: {name}')
-            code, took, _ = running.run(box, build.format(files=shlex.join(files)))
+            code, took, _ = clean_run(box, build.format(files=shlex.join(files)), clock)
             if code == 0:
+                clock['builds'] += took
                 found[name] = build, limit_for(took)
                 continue
             why = f'"{build.format(files="FILE")}" fails on the clean project'
@@ -135,18 +151,34 @@ def settle(fault, known):
     return fault | {'outcome': outcome, 'checks': checks, 'commands': commands, 'gone': gone}
 
 
-def measure(args, box, base):
+def clean_runs(args, box, known, clock):
+    """Three runs of each command before the first fault. Gives the time limit of each."""
+    clock['before'] = clock['seconds'] - budget.left(clock)
+    for command in args.check:
+        for turn in range(3):
+            say(f'clean run {turn + 1} of 3: {command}')
+            code, took = clean_check(box, command, known, budget.left(clock))
+            clock['checks'][command] = max(clock['checks'].get(command, 0), took)
+            if code is None:
+                raise Stop(budget.too_small(clock, args.check))
+    return {command: limit_for(took) for command, took in clock['checks'].items()}
+
+
+def measure(args, box, base, marks, clock):
+    search = time.monotonic()
     if base:
         changed = history.changed_lines(box, base)
         if not any(lines and faults.is_source(path) and faults.language(path) for path, lines in changed.items()):
             raise Stop(f'--since {args.since}: no source line is new or changed')
-        fixes, why = [], '--since undoes no past fix'
+        fixes, why = [], 'none, --since undoes no past fix'
     else:
-        fixes, why = history.past_fixes(box, args.past) if args.past else ([], '--past 0 undoes none')
+        fixes, why = (history.past_fixes(box, args.past, search + args.budget / 4) if args.past else
+                      ([], 'none, --past 0 undoes none'))
+    search = time.monotonic() - search
     if box['sandbox']:
         running.prove_sandbox(box)
     if args.setup:
-        code, _, output = running.run(box, args.setup, network=True)
+        code, _, output = clean_run(box, args.setup, clock, network=True)
         if code != 0:
             raise Stop(f'the setup fails: {args.setup}\n{tail(output)}')
     clean = {name: kept for name in box['tracked'] if (kept := running.state(box, name))}
@@ -154,34 +186,62 @@ def measure(args, box, base):
     if base:
         by_file = {path: places for path, all_places in by_file.items()
                    if (places := [fault for fault in all_places if fault['line'] in changed[path]])}
-    build, more = builders(args, box, by_file)
-    limits, known = {}, naming.nothing_known()
-    for command in args.check:
-        for turn in range(3):
-            say(f'clean run {turn + 1} of 3: {command}')
-            limits[command] = max(limits.get(command, 0), clean_check(box, command, known))
+    unknown = marks and marks - {fault['id'] for places in (faults.find(clean)[0] if base else by_file).values()
+                                 for fault in places}
+    build, more = builders(args, box, by_file, clock)
+    known = naming.nothing_known()
+    limits = clean_runs(args, box, known, clock)
     running.put_back(box, clean)
-    past = []
-    for number, fix in enumerate(fixes, 1):
-        past.append(settle(try_fault(box, build, limits, fix, clean, known), known) if fix['files'] else fix)
-        say(f"past fix {number} of {len(fixes)} {past[-1]['outcome']} {fix['commit'][:10]} {fix['subject']}")
+
+    def fits(until):
+        return time.monotonic() + budget.one_fault(clock) <= until
+
+    def timed(fault):
+        start = time.monotonic()
+        tried = settle(try_fault(box, build, limits, fault, clean, known), known)
+        clock['faults'].append(time.monotonic() - start)
+        return tried
+
     order = faults.in_rounds(by_file, args.seed)
     places = len(order)
-    order = order[:args.count]
+    harmless = [fault | {'outcome': 'harmless', 'checks': [], 'commands': []} for fault in order if fault['id'] in marks]
+    order = [fault for fault in order if fault['id'] not in marks][:args.count]
+    last = clock['end'] - budget.last_run(clock)
+    if (order or any(fix['files'] for fix in fixes)) and not fits(last):
+        raise Stop(budget.too_small(clock, args.check))
+    # A planted fault must still fit after the past fixes.
+    until = min(time.monotonic() + args.budget / 4 - search, last - budget.one_fault(clock)) if args.count != 0 else last
+    past = []
+    for number, fix in enumerate(fixes, 1):
+        if fix['files'] and not fits(until):
+            rest = sum(bool(fix['files']) for fix in fixes[number - 1:])
+            notes.append(f'past bugs: the budget left no time for {rest} more')
+            break
+        past.append(timed(fix) if fix['files'] else fix)
+        say(f"past fix {number} of {len(fixes)} {past[-1]['outcome']} {fix['commit'][:10]} {fix['subject']}")
     done = []
     for number, fault in enumerate(order, 1):
-        done.append(settle(try_fault(box, build, limits, fault, clean, known), known))
+        if not fits(last):
+            notes.append(f'the budget of {budget.spell(args.budget)} ended the run after {len(done)} of {places} places')
+            break
+        done.append(timed(fault))
         say(f"{number} of {len(order)} {done[-1]['outcome']} {fault['file']}:{fault['line']}")
-    undone = any(fix['files'] for fix in fixes)
+    undone = any(fix['files'] for fix in past)
     if done or undone:
         for command in args.check:
             say(f'clean run after the last fault: {command}')
-            clean_check(box, command, known)
+            limit = max(budget.left(clock), limits[command])
+            if clean_check(box, command, known, limit)[0] is None:
+                raise Stop(f'the last clean run does not end within {budget.spell(limit)}: {command}')
     done = [settle(fault, known) for fault in done]
     past = [settle(fix, known) if fix['files'] else fix for fix in past]
     checks = naming.table(known, done, [fix for fix in past if fix['files']])
     notes += [f'no check names found, results are per command: {command}' for command in args.check
               if command not in {check['command'] for check in checks}]
+    notes += [f'checks that never catch a fault cannot be listed, because only failing checks are named: {command}. A verbose '
+              'flag names them, for example --env GOFLAGS=-v or --env PYTEST_ADDOPTS=-v' for command in args.check
+              if command not in known['names_passes'] and any(
+                  check['command'] == command and (command, check['name']) not in known['failed'] for check in checks)]
     if checks:
         notes.append('a runner that stops early hides catches, so a check that caught none here may still notice a fault')
     notes += [f'{what} failed once and passed the second time, with no check named' for what in
@@ -192,9 +252,12 @@ def measure(args, box, base):
     if any(faults.language(path) == 'Python' for path in by_file):
         notes.append('Python: a fault that fails only at run time, such as an unknown name, counts as caught')
     if why:
-        notes.append('past bugs: none, ' + why)
+        notes.append(f'past bugs: {why}')
     if not box['sandbox']:
         notes.append('the commands ran without a sandbox')
+    if unknown:
+        notes.append('marked as harmless, but the id fits no fault: ' + ', '.join(sorted(unknown)))
+    done += harmless
     summary = reporting.summary(done, places, args.seed)
     if args.count == 0 and undone:
         summary['exit'] = 0
@@ -203,6 +266,7 @@ def measure(args, box, base):
 
 def main():
     args = options()
+    clock = budget.start(args.budget)
     project = os.path.realpath(args.project)
     if not os.path.isdir(project):
         raise Stop(f'{args.project} is not a folder')
@@ -213,12 +277,17 @@ def main():
     elif sys.platform != 'darwin':
         raise Stop('there is no sandbox on this system. --no-sandbox runs without one, '
                    'and then a planted fault can delete real files')
+    kept = record.place(args.record, project)
     base = history.merge_base(project, args.since) if args.since is not None else None
+    commit = history.head(project)
+    marks, marked = history.harmless(project, base)
+    start = time.monotonic()
     before = running.witness(project)
+    clock['end'] -= time.monotonic() - start  # the same walk comes again at the end
     try:
         box = running.make_box(project, dict(args.env), not args.no_sandbox)
         try:
-            result = measure(args, box, base)
+            result = measure(args, box, base, marks, clock)
         finally:
             running.remove_box(box)
     finally:
@@ -230,11 +299,26 @@ def main():
                 say('  ' + path)
     if changed:
         raise Stop('the project changed during the run')
-    status = result['summary']['exit']
+    result['notes'] += marked
+    count, planted = result['summary'], len(result['faults']) - result['summary']['harmless']
+    status = count['exit']
     if status == 2:
-        raise Stop('no valid fault' + (f", all {len(result['faults'])} do not build" if result['faults'] else
-                                       ', and no past fix that can be undone' if args.count == 0 else ''))
-    print(reporting.as_json(result) if args.json else reporting.as_text(result, args.check))
+        raise Stop('no valid fault' + (
+            f', all {planted} do not build' if planted else
+            ', and no past fix that can be undone' if args.count == 0 or not count['places'] else
+            f", all {count['places']} are marked as harmless" if count['harmless'] == count['places'] else
+            ', the budget ended the run before the first one'))
+    new, content = record.entry(project, commit, args, result), record.read(kept)
+    change = record.change(content, new)
+    if args.json:
+        print(reporting.as_json(result))
+        say(change)
+    else:
+        print(reporting.as_text(result, args.check), change, sep='\n\n')
+    try:
+        record.append(kept, content, new)
+    except OSError as error:
+        say(f'the record cannot be written: {error}')
     return status
 
 

@@ -7,7 +7,9 @@ PATTERNS = [re.compile(pattern) for pattern in (
     r'(?P<word>FAIL|ERROR): (?P<name>\w+ \(.+\))$',                           # unittest
     r'(?:test )?(?P<name>\S.*?) \.\.\. (?P<word>ok|FAIL|FAILED|ERROR)$',      # cargo test, unittest -v
     r' *--- (?P<word>PASS|FAIL): (?P<name>\S+)',                              # go test
-    r' *(?P<word>ok|not ok) \d+ (?:- )?(?P<name>.+?)(?: # .*)?$',             # TAP
+    # TAP. By its specification a TODO does not fail and a SKIP did not run. The first free # starts the directive.
+    r' *(?P<word>ok|not ok) \d+ (?:- )?(?!(?:\\.|[^\\#]|(?<![\s\\])#|#(?!\s|(?i:skip|todo)))*+#\s*(?i:skip|todo))'
+    r'(?P<name>.+?)(?: # .*)?$',
     r' *(?P<word>✔|✖) (?P<name>.+) \([\d.]+ms\)$',                           # node --test
     r'(?P<name>\S+\.t): (?P<word>passed|failed)$',                           # cram -v
     r'(?P<word>\+\+\+) (?P<name>\S+\.t)\.err$')]                            # cram
@@ -29,11 +31,13 @@ def read(output):
 def nothing_known():
     """What the runs tell about the checks. A key is a command and a name."""
     return {'runs': collections.Counter(), 'failed': collections.Counter(), 'flaky': set(),
-            'confirmed': collections.Counter()}
+            'names_passes': set(), 'confirmed': collections.Counter()}
 
 
 def learn_clean(known, command, names):
     known['runs'][command] += 1
+    if not all(names.values()):
+        known['names_passes'].add(command)
     for name, failed in names.items():
         known['failed'][command, name] += failed
 

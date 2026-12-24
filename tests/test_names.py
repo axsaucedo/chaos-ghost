@@ -1,5 +1,5 @@
 """Intents 4 and 10: which check caught a fault, and checks that are flaky or always fail."""
-import json, os, re
+import json, os, re, shutil, unittest
 
 from fault_planter import naming
 from tests.common import ROOT, Case
@@ -112,6 +112,36 @@ class Flaky(Case):
         self.assertIn('failed once and passed the second time', '\n'.join(result['notes']))
 
 
+# Test points from the examples of the specification, each after "ok" or "not ok" and a number, and whether each can fail.
+POINTS = r'''
+yes plain
+yes escaped \# todo
+yes other # description # todo
+yes many \\\\\\\# todo
+yes address http://localhost/#todo
+no Summarized correctly # TODO Not written yet
+no reason # todo hash # character
+no slashes \\# todo hash \# character
+no later # Skipped
+no mung the gums # SKIP leave gums unmunged for now
+'''.strip()
+
+
+class Tap(Case):
+    source = 'specification'  # testanything.org, TAP version 14: directives and escaping
+
+    def test_a_todo_or_a_skip_is_no_failure(self):
+        project = self.project({'step.py': 'STEP = 1\n', 'points': POINTS + '\n', 'tap.sh':
+                                'word=ok; grep -q STEP step.py || word="not ok"\n'
+                                'while read -r fails point; do printf "%s 1 - %s\\n" "$word" "$point"; done <points\n'})
+        _, out, err = self.tool(project, '--json', '--check', 'sh tap.sh', '--build', 'true')
+        self.assertTrue(out, err)
+        caught = {f['after']: f['checks'] for f in json.loads(out)['faults']}
+        wanted = [line.split()[1] for line in POINTS.split('\n') if line.startswith('yes')]
+        self.assertEqual(sorted(name.split()[0] for name in caught['pass']), sorted(wanted))
+        self.assertEqual(caught['STEP = 2'], [])
+
+
 class Trust(Case):
     source = 'own rule'  # ADR-001: a catch is confirmed until the check has three
 
@@ -123,6 +153,24 @@ class Trust(Case):
         self.assertEqual(status, 0)
         with open(log) as f:
             self.assertEqual(len(f.readlines()), 3 + 3 * 2 + 2 + 1)
+
+
+class NamesOnlyFailures(Case):
+    source = 'real program'  # go test, plain and with -v, on the same project
+
+    @unittest.skipUnless(shutil.which('go'), 'Go is not installed')
+    def test_a_note_says_that_idle_checks_cannot_be_listed(self):
+        project = self.project({'go.mod': 'module step\n', 'step.go': 'package step\n\nvar step = 1\n', 'step_test.go':
+                                'package step\n\nimport "testing"\n\nfunc TestIdle(t *testing.T) {}\n\n'
+                                'func TestStep(t *testing.T) {\n\tif step != 1 {\n\t\tt.Fatal(step)\n\t}\n}\n'})
+        for flags, names, said in ('-vet=off', {'TestStep'}, True), ('-vet=off -v', {'TestStep', 'TestIdle'}, False):
+            _, out, err = self.tool(project, '--json', '--check', 'go test ./...', '--env', 'GOFLAGS=-p=2 ' + flags,
+                                    '--env', 'GOMAXPROCS=2', '--env', 'CGO_ENABLED=0')
+            self.assertTrue(out, err)
+            result = json.loads(out)
+            self.assertEqual({check['name'] for check in result['checks']}, names)
+            notes = [note for note in result['notes'] if 'GOFLAGS=-v' in note]
+            self.assertEqual(['cannot be listed' in note for note in notes], [True] * said)
 
 
 class Report(Case):

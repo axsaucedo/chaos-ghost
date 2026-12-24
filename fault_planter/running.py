@@ -156,7 +156,7 @@ def run(box, command, limit=None, network=False):
                                    stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
         try:
             while process.poll() is None:
-                if limit and time.monotonic() - start > limit or os.fstat(out.fileno()).st_size > MOST_OUTPUT:
+                if limit is not None and time.monotonic() - start > limit or os.fstat(out.fileno()).st_size > MOST_OUTPUT:
                     break
                 time.sleep(0.02)
             code = process.returncode

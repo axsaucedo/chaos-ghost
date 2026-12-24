@@ -192,7 +192,7 @@ class Refused(Case):
         self.assertIn('NAME=VALUE', self.refused(project, '--env', 'x'))
         self.assertIn('inside the project', self.tool(project, env={'TMPDIR': project + '/sub'})[2])
 
-    def test_options_of_later_phases_are_refused(self):
+    def test_a_budget_that_is_no_time_is_refused(self):
         project = self.project(ONE_FAULT)
-        for option in (['--budget', '1m'], ['--record', 'x']):
-            self.assertIn('unrecognized arguments', self.refused(project, '--check', 'true', *option))
+        for budget in '10', '5x', '0s', '-1m', '', '1.5h':
+            self.assertIn('90s, 30m or 8h', self.refused(project, '--check', 'true', '--budget=' + budget))

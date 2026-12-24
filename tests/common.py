@@ -33,6 +33,9 @@ class Case(unittest.TestCase):
         return path
 
     def start(self, project, *options, env={}):
+        # Never the user's own record. A new one for each run, unless the check asks for one.
+        if not {'--record', 'HOME'} & {*options, *env}:
+            options += '--record', tempfile.mkdtemp(dir=self.dir) + '/record.jsonl'
         return subprocess.Popen([sys.executable, '-m', 'fault_planter', project, *options], cwd=ROOT, text=True,
                                 env=os.environ | {'TMPDIR': self.boxes} | env, stdin=subprocess.DEVNULL,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
