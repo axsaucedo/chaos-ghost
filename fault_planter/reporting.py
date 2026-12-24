@@ -32,8 +32,15 @@ def past_lines(past, notes):
 
 
 def as_text(result, commands):
-    count, faults = result['summary'], result['faults']
-    lines = [f"caught {count['caught']} of {count['caught'] + count['missed']}",
+    count, faults, checks = result['summary'], result['faults'], result['checks']
+
+    def named(check):
+        return check['name'] + (f" ({check['command']})" if len(commands) > 1 else '')
+
+    lines = [f"{state} check: {named(check)}" for state in ('flaky', 'failing') for check in checks
+             if check['state'] == state]
+    lines += [''] if lines else []
+    lines += [f"caught {count['caught']} of {count['caught'] + count['missed']}",
              f"invalid {count['invalid']}, timed out {count['timeout']}, harmless {count['harmless']}",
              f"planted {len(faults)} of {count['places']} places, seed {count['seed']}",
              *past_lines(result['past'], result['notes'])]
@@ -48,6 +55,10 @@ def as_text(result, commands):
                 lines += ['', f"{title} {fix['commit'][:10]} {fix['subject']}",
                           *('  ' + line for line in fix['diff'].strip().split('\n'))]
     caught = {command: sum(command in fault['commands'] for fault in faults) for command in commands}
-    lines += ['', 'checks:']
+    lines += ['', 'commands:']
     lines += [f'  caught {n}: {command}' for command, n in sorted(caught.items(), key=lambda item: -item[1])]
+    steady = sorted((check for check in checks if check['state'] == 'steady'), key=lambda check: -check['caught'])
+    lines += ['', 'checks:'] if steady else []
+    lines += [f"  caught {check['caught']}{'' if check['caught'] else ' in this sample'}: {named(check)}"
+              for check in steady]
     return '\n'.join(lines + ['', 'notes:'] + ['  ' + note for note in result['notes'] if note not in lines])

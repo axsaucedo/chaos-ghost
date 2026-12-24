@@ -4,3 +4,4 @@
 - 2026-12-24. The holdout worker had to guess at four points that the ADR left open. They are now written there, because a builder judged by an unwritten rule can only fail by luck.
 - 2026-12-24. A holdout worker can prove its checks before the program exists: it wrote a throwaway stand-in, saw all 35 pass, and put 11 errors into it, of which 10 were noticed.
 - 2026-12-24. A project with a folder named `test` needs `.PHONY: test`. Without it `make test` does nothing and passes.
+- 2026-12-24. Gate 2. make test 38 of 38, holdouts 22 of 23 in 11 minutes, the last one waits for `--budget`. The holdouts found no defect in phase 2.
