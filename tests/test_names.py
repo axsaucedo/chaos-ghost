@@ -197,6 +197,15 @@ class NamesOnlyFailures(Case):
 class Report(Case):
     source = 'own rule'  # ADR-002: the order of the report
 
+    def test_long_lists_of_checks_are_cut(self):
+        project = self.project({'step.py': 'STEP = 1\n', 'tap.sh': 'word=ok; grep -q STEP step.py || word="not ok"\n'
+                                'for n in $(seq 23); do echo "$word $n - busy$n"; done\n'
+                                'for n in $(seq 24); do echo "ok $n - idle$n"; done\n[ "$word" = ok ]\n'})
+        text = self.tool(project, '--check', 'sh tap.sh')[1]
+        self.assertEqual([text.count('\n  caught ' + words) for words in ('1: busy', '0 in this sample: idle')], [20, 20])
+        for words in '3 more that caught a fault', '4 more that caught none':
+            self.assertIn(f'\n  and {words}, --json has all\n', text)
+
     def test_flaky_and_failing_first_and_the_idle_checks_last(self):
         project = self.project({'step.py': 'STEP = 1\n', 'tap.sh': TAP})
         status, text, _ = self.tool(project, '--check', 'sh tap.sh', '--env', 'FAILS=2', '--env', 'BROKEN=1')
