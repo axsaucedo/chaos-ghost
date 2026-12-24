@@ -9,8 +9,8 @@ GO = ['--env', 'GOMAXPROCS=2', '--env', 'GOFLAGS=-p=2']
 class ByHand(Case):
     source = 'real program'  # the example's own make test, after the same edit by hand in a fresh copy
 
-    def by_hand(self, project, fault, command):
-        """The shell's exit status. The sandbox profile is not the product's."""
+    def by_hand(self, project, fault, commands):
+        """The shell's exit status for each command. The sandbox profile is not the product's."""
         box = self.dir + '/hand'
         shutil.copytree(project, box + '/src')
         for folder in 'home', 'tmp':
@@ -24,15 +24,18 @@ class ByHand(Case):
             f.write('\n'.join(lines))
         real = os.path.expanduser('~')
         env = {'PATH': os.environ['PATH'], 'HOME': box + '/home', 'TMPDIR': box + '/tmp', 'GOMAXPROCS': '2',
-               'GOFLAGS': '-p=2', 'GOCACHE': self.dir + '/hand-cache', 'PYENV_ROOT': real + '/.pyenv'}
+               'GOFLAGS': '-p=2', 'GOCACHE': self.dir + '/hand-cache', 'PYENV_ROOT': real + '/.pyenv',
+               'RUSTUP_HOME': real + '/.rustup'}
         os.makedirs(env['GOCACHE'], exist_ok=True)
-        status = subprocess.run(['sandbox-exec', '-D', 'BOX=' + os.path.realpath(self.dir), '-f', ROOT + '/tests/hand.sb',
-                                 '/bin/sh', '-c', command], cwd=box + '/src', env=env, stdin=subprocess.DEVNULL,
-                                capture_output=True).returncode
+        script = '\n'.join(f'( {command} ) >/dev/null 2>&1; echo $?' for command in commands)
+        output = subprocess.run(['sandbox-exec', '-D', 'BOX=' + os.path.realpath(self.dir), '-f', ROOT + '/tests/hand.sb',
+                                 '/bin/sh', '-c', script], cwd=box + '/src', env=env, stdin=subprocess.DEVNULL,
+                                capture_output=True, text=True).stdout
         shutil.rmtree(box)
-        return status
+        return [int(status) for status in output.split()]
 
-    def compare(self, example, build, untested, *options):
+    def compare(self, example, build, untested, alone, *options):
+        """alone holds, for each check that the runner names, the command that runs only this one."""
         project = self.project(example)
         status, out, err = self.tool(project, '--json', *options)
         result = json.loads(out)
@@ -40,13 +43,15 @@ class ByHand(Case):
         with open(f"{project}/{faults[0]['file']}") as f:
             first = f.readline().strip()
         nothing = {'file': faults[0]['file'], 'line': 1, 'before': first, 'after': first}
-        self.assertEqual(self.by_hand(project, nothing, build + ' && make test'), 0)
+        commands = [build, 'make test', *alone.values()]
+        self.assertEqual(self.by_hand(project, nothing, commands), [0] * len(commands))
         for fault in faults:
             with self.subTest(fault=fault):
-                wanted = 'invalid' if self.by_hand(project, fault, build) else \
-                    'caught' if self.by_hand(project, fault, 'make test') else 'missed'
+                broken, failed, *each = self.by_hand(project, fault, commands)
+                wanted = 'invalid' if broken else 'caught' if failed else 'missed'
                 self.assertEqual(fault['outcome'], wanted)
                 self.assertEqual(fault['commands'], ['make test'] if wanted == 'caught' else [])
+                self.assertEqual(fault['checks'], [] if broken else [n for n, code in zip(alone, each) if code])
                 if fault['line'] >= untested:
                     self.assertIn(wanted, ('missed', 'invalid'))
         outcomes = [fault['outcome'] for fault in faults]
@@ -56,16 +61,26 @@ class ByHand(Case):
         self.assertGreater(summary['missed'], 0)
         self.assertEqual(summary['places'], len(faults))
         self.assertEqual((status, summary['exit']), (1, 1))
+        self.assertEqual({(c['name'], c['command'], c['state'], c['caught']) for c in result['checks']},
+                         {(n, 'make test', 'steady', sum(n in f['checks'] for f in faults)) for n in alone})
 
     def test_python(self):
-        self.compare('python', 'python3 -m py_compile till.py', 10)
+        self.compare('python', 'python3 -m py_compile till.py', 10, {
+            f'{name} (test_till.Total.{name})': 'python3 -m unittest test_till.Total.' + name
+            for name in ('test_few', 'test_many')})
 
     @unittest.skipUnless(shutil.which('go'), 'Go is not installed')
     def test_go(self):
-        self.compare('go', "go test -run '^$' ./...", 16, *GO)
+        self.compare('go', "go test -run '^$' ./...", 16, {
+            name: f"go test -run '^{name}$' ./..." for name in ('TestClampHigh', 'TestClampLow')}, *GO)
+
+    @unittest.skipUnless(shutil.which('cargo'), 'Rust is not installed')
+    def test_rust(self):
+        self.compare('rust', 'cargo test --no-run', 6, {
+            f'tests::{name}': f'cargo test --lib -- --exact tests::{name}' for name in ('few', 'one')})
 
     def test_c(self):
-        self.compare('c', 'cc -c -o tmp.o till.c && cc -c -o tmp.o test_till.c', 13)
+        self.compare('c', 'cc -c -o tmp.o till.c && cc -c -o tmp.o test_till.c', 13, {})
 
 
 class Damage(Case):
