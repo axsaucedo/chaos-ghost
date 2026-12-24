@@ -88,3 +88,23 @@ It takes 0.02 seconds on the mux clone, 74 entries.
 "Same" compares content, mode and mtime of every entry, `.git` included.
 
 **One trap.** If the source is itself a linked worktree, its `.git` is a file with an absolute path to the real repository. A commit in a plain copy of it then changes the real repository (measured, 11 entries). The sandbox refuses that write, and git fails with exit 128. Leaving `.git` out and running `git init` in the copy leaves the source alone. The submodule in the test uses a relative path and has no such problem.
+
+## A second opinion from mutmut
+
+**Not measured.** The configured package index offers no version of `mutmut`, `coverage` or `pytest`. A script that named public PyPI instead was blocked by the permission system, so no other route was tried. No claim about mutmut is confirmed here, and there is no tested way to run it live.
+
+What is needed: someone who may choose the index installs `mutmut` and `pytest` into a virtual environment under `./tmp`. Then plant in one tiny module with a well tested function and an untested one, in the sandbox, and see whether the misses are in the untested one.
+
+## What it means for version 1
+
+- Copy with `shutil.copytree(symlinks=True)`. Do not use `git worktree add`, although the research page suggests it.
+- When `.git` is a file with an absolute path, leave it out and run `git init` in the copy.
+- The witness is the walk, before and after. git status and diff are for telling the user what changed, with the two settings above.
+- Run the clean project several times and set aside checks that fail every time, by name, in the report. Exit status alone is not enough: clean cram already exits 2.
+- Take the timeout from the clean run with a wide margin, and run a timed-out check again before it counts.
+- Start checks with a short, explicit list of variables, so that no token of the owner reaches a check.
+- The second opinion cannot be a standing check until mutmut can be installed. Examples with known holes, written by us, are the fallback, and their source of truth is only our own rule.
+
+## Not checked
+
+`make test` of cram with coverage, hard links and access lists as changes, large repositories, and any time on a quiet machine.
