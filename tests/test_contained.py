@@ -112,7 +112,8 @@ class Contained(Case):
 
     def test_a_second_interrupt_does_not_stop_the_clean_up(self):
         name = f'{500 + os.getpid() / 1e6:.6f}'
-        process = self.start(self.project(ONE_FAULT), '--check', 'sleep ' + name)
+        # So many files that the removal takes longer than the time between two signals.
+        process = self.start(self.project(ONE_FAULT), '--check', 'touch $(seq 5000); sleep ' + name)
         find = ['pgrep', '-f', '^sleep ' + name]
         while subprocess.run(find, capture_output=True).returncode and process.poll() is None:
             time.sleep(0.2)
