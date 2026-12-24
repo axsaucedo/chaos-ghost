@@ -75,7 +75,9 @@ def clean_check(box, command, known, limit):
         return None, took
     names = {} if code is None else naming.read(output)
     if code != 0 and not any(names.values()):
-        raise Stop(f'the check fails on the clean project, and names no check that fails: {command}\n{tail(output)}')
+        closed = ', and the network is closed except in --setup' if box['sandbox'] else ''
+        raise Stop(f'the check fails on the clean project, and names no check that fails: {command}\n{tail(output)}\n'
+                   f'--check gives another command{closed}')
     # Only the first run tells. After it a stamp file can be up to date until a fault is newer.
     if code == 0 and not known['runs'][command] and NO_WORK.fullmatch(output.strip()):
         raise Stop(f'no check ran, --check gives another command: {command}\n{tail(output)}')
@@ -287,8 +289,9 @@ def main():
     project = os.path.realpath(args.project)
     if not os.path.isdir(project):
         raise Stop(f'{args.project} is not a folder')
-    if os.path.realpath(running.git(project, 'rev-parse', '--show-toplevel').removesuffix('\n')) != project:
-        raise Stop(f'{args.project} is not the top folder of a git repository')
+    top = os.path.realpath(running.git(project, 'rev-parse', '--show-toplevel').removesuffix('\n'))
+    if top != project:
+        raise Stop(f'{args.project} is not the top folder of a git repository, {top} is')
     if args.no_sandbox:
         say('WARNING: no sandbox. A planted fault can delete or change real files.')
     elif sys.platform != 'darwin':
