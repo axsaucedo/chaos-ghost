@@ -41,14 +41,14 @@ def witness(top):
     return seen
 
 
-def git(folder, *words):
-    """git without the user's configuration, hooks or signing."""
+def git(folder, *words, given=''):
+    """git without the user's configuration, hooks or signing. The text goes to its standard input."""
     env = {'PATH': os.environ.get('PATH', os.defpath), 'LC_ALL': 'C', 'GIT_OPTIONAL_LOCKS': '0',
            'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1'}
     config = ['core.hooksPath=/dev/null', 'core.fsmonitor=false', 'commit.gpgSign=false', 'gc.auto=0',
               'maintenance.auto=false', 'user.name=fault-planter', 'user.email=fault-planter@localhost']
     done = subprocess.run(['git', '-C', folder, *[w for c in config for w in ('-c', c)], *words], env=env,
-                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                          input=os.fsencode(given), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if done.returncode:
         raise Stop(f'git {words[0]} fails: {os.fsdecode(done.stderr).strip()}')
     return os.fsdecode(done.stdout)
@@ -205,26 +205,34 @@ def state(box, name):
 
 
 def put(box, files):
-    """Writes files into the copy in the next whole second, because build caches compare times."""
+    """Writes files into the copy, or removes those with None, in the next whole second, because build caches compare times."""
     if not files:
         return
     second = int(time.time())
     while int(time.time()) == second:
         time.sleep(0.01)
-    for name, (content, mode) in files.items():
+    for name, kept in files.items():
         path = os.path.join(box['src'], name)
         # This write is not in the sandbox. A check may have left a link here that points outside.
         if os.path.realpath(os.path.dirname(path)) != os.path.dirname(path):
             raise Stop(f'a check replaced the folder of {name} with a link')
         if os.path.isdir(path) and not os.path.islink(path):
             raise Stop(f'a check replaced {name} with a folder')
-        os.makedirs(os.path.dirname(path), exist_ok=True)
         if os.path.lexists(path):
             os.unlink(path)
-        with open(path, 'wb') as f:
-            f.write(content)
-        os.chmod(path, mode)
+        if kept:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'wb') as f:
+                f.write(kept[0])
+            os.chmod(path, kept[1])
 
 
-def put_back(box, clean):
-    put(box, {name: kept for name, kept in clean.items() if state(box, name) != kept})
+def put_back(box, clean, planted=()):
+    added = [name for name in planted if name not in clean]
+    put(box, {name: None for name in added if os.path.lexists(os.path.join(box['src'], name))}
+        | {name: kept for name, kept in clean.items() if state(box, name) != kept})
+    for name in added:
+        try:
+            os.removedirs(os.path.dirname(os.path.join(box['src'], name)))
+        except OSError:
+            pass  # the folder is in use, or already gone
