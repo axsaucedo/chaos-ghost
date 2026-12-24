@@ -46,7 +46,7 @@ Nine line patterns, one list for all runners, read every output. A name seen pas
 
 The clean project runs three times before the first fault and once after the last. A check that disagrees with itself is flaky. One that always fails is listed as failing. Neither ever counts as a catch. If the command fails on the clean project and no failing check can be named, the run stops with status 2.
 
-Three clean runs miss a check that fails 1 time in 4 almost every second time. So when one check alone, or "check unknown", catches a fault, the same fault runs again. If the check passes this time it is flaky, and all earlier outcomes are worked out again without it. For "check unknown", a second run that passes makes the fault missed, with a note. After three confirmed catches a check is trusted.
+Three clean runs miss a check that fails 1 time in 4 almost every second time. So a fault that is caught runs again, unless one of the checks that caught it already has three confirmed catches. "Check unknown" always runs again. If the check passes this time it is flaky, and all earlier outcomes are worked out again without it. For "check unknown", a second run that passes makes the fault missed, with a note. If the runner names passing checks, a name that is missing from the second run was not reached, and says nothing.
 
 ## Past bugs
 
