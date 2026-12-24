@@ -77,6 +77,16 @@ class Contained(Case):
         self.assertEqual((status, out), (2, ''))
         self.assertIn(os.path.realpath(project) + '/step.py\n', err)
 
+    def test_a_change_to_the_project_does_not_lose_the_report(self):
+        project, record = self.project(ONE_FAULT), self.dir + '/record'
+        for options, shown in ([], 'caught 0 of 2'), (['--json'], '"exit": 2'):
+            status, out, err = self.tool(project, '--no-sandbox', '--env', 'PROJECT=' + project, '--record', record,
+                                         '--check', 'touch "$PROJECT/step.py"', *options)
+            self.assertEqual(status, 2)
+            self.assertIn(shown, out)
+            self.assertIn(os.path.realpath(project) + '/step.py\n', err)
+        self.assertFalse(os.path.exists(record))
+
     def test_processes_that_leave_the_group_are_ended(self):
         name = f'{600 + os.getpid() / 1e6:.6f}'
         project = self.project(ONE_FAULT | {
