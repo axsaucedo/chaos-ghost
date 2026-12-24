@@ -249,6 +249,8 @@ def measure(args, box, base, marks, clock):
               'flag names them, for example --env GOFLAGS=-v or --env PYTEST_ADDOPTS=-v' for command in args.check
               if command not in known['names_passes'] and any(
                   check['command'] == command and (command, check['name']) not in known['failed'] for check in checks)]
+    if not any(fault['outcome'] == 'caught' for fault in done + past):
+        notes.append('nothing was caught at all: break the code by hand to see whether the command can fail')
     if any(check['state'] != 'steady' for check in checks):
         notes.append('a failure that the runner does not name cannot be told from a check that is flaky or always fails, '
                      'and may count as missed')
