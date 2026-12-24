@@ -98,6 +98,20 @@ class Past(History):
             self.assertIn('caught 0 of 2', out, err)
             self.assertEqual('whether the command can fail' in out, said)
 
+    def test_long_lines_and_diffs_are_cut_in_the_text(self):
+        wide = 'x = "' + 'a' * 300 + '" + 1 + "' + 'b' * 300 + '"\n'
+        project = self.project({'w.py': wide, 'many.py': 'y = 1\n' * 50})
+        self.commit(project, 'fix the wide line', {'w.py': wide.replace('1', '7')})
+        self.commit(project, 'fix many lines', {'many.py': 'y = 2\n' * 50})
+        lines = self.tool(project, '--check', 'true', '--count', '8')[1].split('\n')
+        self.assertLess(max(map(len, lines)), 210)
+        shown = [line[:4] + line[line.index('a" ') + 2:line.index(' "b')] for line in lines if 'a" ' in line and ' "b' in line]
+        # Three changes are planted beside the removed line, and the last pair is from the diff.
+        self.assertEqual(sorted(shown[:6]), sorted(['  - + 7 +'] * 3 + ['  + - 7 +', '  + + 7 -', '  + + 8 +']))
+        self.assertEqual(shown[6:], ['  -.+ 7 +', '  +.+ 1 +'])
+        # The diff has 4 lines at its head, 1 for the place, and 50 on each side.
+        self.assertIn('  ... 65 more lines, --json has all', lines)
+
     def test_rust_tests_in_the_source_file_stay_as_they_are(self):
         new = 'fn f() -> i32 {\n    2\n}\n\n#[cfg(test)]\nmod checks {\n    // wants 2\n\n\n\n\n    // old\n}\n'
         project = self.project({'lib.rs': new.replace('2', '1')})
