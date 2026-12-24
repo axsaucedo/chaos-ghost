@@ -72,7 +72,7 @@ class ByHand(Case):
     @unittest.skipUnless(shutil.which('go'), 'Go is not installed')
     def test_go(self):
         self.compare('go', "go test -run '^$' ./...", 16, {
-            name: f"go test -run '^{name}$' ./..." for name in ('TestClampHigh', 'TestClampLow')}, *GO)
+            name: f"[ -x ../tmp/t ] || go test -c -o ../tmp/t . && ../tmp/t -test.run '^{name}$'" for name in ('TestClampHigh', 'TestClampLow')}, *GO)
 
     @unittest.skipUnless(shutil.which('cargo'), 'Rust is not installed')
     def test_rust(self):

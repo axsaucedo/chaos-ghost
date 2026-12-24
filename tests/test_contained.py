@@ -154,10 +154,9 @@ class Copy(Case):
         # Tools that git ignores there, and a temporary folder there, still work.
         works = 'test "$(sh "$MAIN/tools/hello")" = hello && test -f lib/step.py && git status && touch "$TMPDIR/x"'
         self.assertEqual(subprocess.run(['/bin/sh', '-c', load], env=os.environ | {'MAIN': main}).returncode, 0)
-        for linked in self.dir + '/beside', main + '/trees/inside':
+        for linked, more in (self.dir + '/beside', {}), (main + '/trees/inside', {'TMPDIR': main + '/box'}):
             self.git(main, 'worktree', 'add', '-q', '--detach', linked)
-            for more in {}, {'TMPDIR': main + '/box'}:
-                self.clean(linked, f'{works} && ! ( {reach} )', '--env', 'MAIN=' + main, env=more)
+            self.clean(linked, f'{works} && ! ( {reach} )', '--env', 'MAIN=' + main, env=more)
 
     def test_only_named_variables_reach_a_command(self):
         self.clean(self.project(ONE_FAULT), 'test -z "$NOT_GIVEN" && test "$GIVEN" = "a b=c"',

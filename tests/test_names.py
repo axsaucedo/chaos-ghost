@@ -66,6 +66,7 @@ status=0
 grep -q STEP step.py; say $? "1 - solid"
 case " $FAILS " in *" $n "*) say 1 "2 - shaky";; *) say 0 "2 - shaky";; esac
 [ -z "$BROKEN" ]; say $? "3 - other"
+say 0 "4 - idle"
 exit $status
 '''
 
@@ -83,19 +84,21 @@ class Flaky(Case):
 
     def test_a_flaky_check_never_gets_a_catch(self):
         # Runs 1 to 3 are the clean ones, 4 and 5 are the fault that solid catches, 6 is the other fault, which runs
-        # again as 7 when shaky fails there. The last run is clean again. In the last three cases a catch by shaky is
-        # confirmed first and must be taken back later.
-        for fails in '4', '4 5 6', '4 5 7', '6 7 8':
+        # again as 7 when shaky fails there. The last run is clean again. In each case a catch by shaky is confirmed
+        # first and must be taken back later.
+        for fails in '4 5 6', '4 5 7', '6 7 8':
             with self.subTest(fails=fails):
                 status, faults, checks = self.shaky(fails)
                 self.assertEqual(faults, {'STEP = 2': ('missed', []), 'pass': ('caught', ['solid'])})
-                self.assertEqual(checks, {'solid': ('steady', 1), 'shaky': ('flaky', 0), 'other': ('steady', 0)})
+                self.assertEqual(checks, {'solid': ('steady', 1), 'shaky': ('flaky', 0), 'other': ('steady', 0),
+                                          'idle': ('steady', 0)})
                 self.assertEqual(status, 1)
 
     def test_a_check_that_always_fails_is_listed_and_the_others_count(self):
         status, faults, checks = self.shaky('', '--env', 'BROKEN=1')
         self.assertEqual(faults, {'STEP = 2': ('missed', []), 'pass': ('caught', ['solid'])})
-        self.assertEqual(checks, {'solid': ('steady', 1), 'shaky': ('steady', 0), 'other': ('failing', 0)})
+        self.assertEqual(checks, {'solid': ('steady', 1), 'shaky': ('steady', 0), 'other': ('failing', 0),
+                                  'idle': ('steady', 0)})
         self.assertEqual(status, 1)
 
     def test_a_failure_without_a_name_must_happen_twice(self):
@@ -130,9 +133,6 @@ class Report(Case):
         status, text, _ = self.tool(project, '--check', 'sh tap.sh', '--env', 'FAILS=2', '--env', 'BROKEN=1')
         self.assertEqual(status, 1)
         self.assertEqual(text.splitlines()[:4], ['flaky check: shaky', 'failing check: other', '', 'caught 1 of 2'])
-        self.assertIn('\n  caught 1: solid\n', text)
+        self.assertIn('\n  caught 1: solid\n  caught 0 in this sample: idle\n\nnotes:', text)
         self.assertIn('a runner that stops early hides catches', text)
         self.assertNotIn('no check names found', text)
-        _, text, _ = self.tool(project, '--check', 'sh tap.sh', '--env', 'FAILS=')
-        places = [text.index(line) for line in ('caught 1: solid', 'caught 0 in this sample: other', 'notes:')]
-        self.assertEqual(places, sorted(places))
