@@ -1,0 +1,10 @@
+# Learnings: past
+
+- 2026-12-24. The 13 known fixes come out as the spike says, each run once at the commits named there. pflag e062cfe08b: 8e54a6e31f, 18596facc0, 94532081e2, 2d401c74a5, 94000cccd7, ed81e5b5da and 13e924deb5 are caught. toml d733fc535e: 75a4f17a6d, 0e879cbdab, 6e96069946, 4272474656 and b26d9c3087 are caught, 6a671b23e8 is invalid. No trick with the history was needed: `--past 100 --count 0` reaches them all.
+- 2026-12-24. In those two runs pflag lists 46 fixes, of which 27 no longer undo, and toml 99, of which 79 do not. The other 15 undone fixes with a test are caught too, and 8 of the 10 valid ones without a test are not noticed.
+- 2026-12-24. The spike lists toml 8685fbaa86 among the fixes with a test. The only test file it touches is `.github/workflows/test.yml`, which by our rule is no test, so it is counted without one.
+- 2026-12-24. `git apply -R --3way --cached` works in the index alone. All undos are worked out before the first command runs. So no file time changes, and git never reads a filter or hook that faulty code wrote into the copy, which would run outside the sandbox. The cost: if `--setup` rewrites a source file that a fix touches, the undo is based on the file before that.
+- 2026-12-24. Rust keeps its tests in the source file, so an undo would take the tests away with the fix. The part from `#[cfg(test)]` on is kept as it is today, and a fix that changes that part counts as one that changed a test. If that part has moved on too far, the undo conflicts and is skipped.
+- 2026-12-24. `--past N` counts the fixes that are undone and not the skipped ones, because a skipped fix counts in no total. In an old project the list of skipped ones can be long.
+- 2026-12-24. Whitespace is ignored as in `git diff -w`. A Python fix that only changes the indentation, or a text that only gains a space, is not listed, although both can change behaviour. ADR-001 asks for this.
+- 2026-12-24. `--since` follows a renamed file as `git diff` does, so a file that only moved gets no faults.
