@@ -112,6 +112,27 @@ class Flaky(Case):
         self.assertIn('failed once and passed the second time', '\n'.join(result['notes']))
 
 
+# The summary lines of pytest 9.1.1 for a project with one check that always fails.
+OLD = 'FAILED test_old.py::T::test_always_fails - AssertionError: 1 != 2\n'
+SUBTESTS = '''SUBFAILED(a=1) test_calc.py::S::test_add - AssertionError: -1 != 3
+SUBFAILED[two words] (b='x) y') test_calc.py::S::test_msg - AssertionError: 0...
+'''
+
+
+class SubTests(Case):
+    source = 'recorded'
+
+    def test_a_failed_subtest_is_named_beside_a_check_that_always_fails(self):
+        for old in OLD, '':
+            project = self.project({'step.py': 'STEP = 1\n', 'old': old, 'new': SUBTESTS}, f'project{len(old)}')
+            _, out, err = self.tool(project, '--json', '--check', 'cat old; grep -q STEP step.py || { cat new; false; }')
+            self.assertTrue(out, err)
+            result = json.loads(out)
+            self.assertEqual({f['after']: f['checks'] for f in result['faults']}, {
+                'STEP = 2': [], 'pass': ['test_calc.py::S::test_add', 'test_calc.py::S::test_msg']})
+            self.assertEqual('cannot be told from' in '\n'.join(result['notes']), bool(old))
+
+
 # Test points from the examples of the specification, each after "ok" or "not ok" and a number, and whether each can fail.
 POINTS = r'''
 yes plain
