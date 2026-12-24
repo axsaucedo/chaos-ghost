@@ -110,6 +110,20 @@ class Contained(Case):
             self.assertEqual(subprocess.run(find, capture_output=True, text=True).stdout, '')
 
 
+    def test_a_second_interrupt_does_not_stop_the_clean_up(self):
+        name = f'{500 + os.getpid() / 1e6:.6f}'
+        process = self.start(self.project(ONE_FAULT), '--check', 'sleep ' + name)
+        find = ['pgrep', '-f', '^sleep ' + name]
+        while subprocess.run(find, capture_output=True).returncode and process.poll() is None:
+            time.sleep(0.2)
+        while process.poll() is None:
+            process.send_signal(signal.SIGINT)
+            time.sleep(0.01)
+        process.communicate()
+        self.assertEqual((process.returncode, os.listdir(self.boxes)), (2, []))
+        self.assertEqual(subprocess.run(find, capture_output=True, text=True).stdout, '')
+
+
 class Copy(Case):
     source = 'real program'  # git and the shell look at the copy from inside
 
