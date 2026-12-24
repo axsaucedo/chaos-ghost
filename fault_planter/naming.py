@@ -3,6 +3,7 @@ import collections, re
 
 PATTERNS = [re.compile(pattern) for pattern in (
     r'(?P<word>PASSED|FAILED|ERROR) (?P<name>\S+\.py(?:::.+?)?)(?: - .*)?$',  # pytest, the summary
+    r'(?P<word>SUBFAILED).*? (?P<name>\S+\.py::.+?)(?: - .*)?$',                   # pytest, a subtest
     r'(?P<name>\S+::.+?) (?P<word>PASSED|FAILED|ERROR) +\[',                  # pytest -v
     r'(?P<word>FAIL|ERROR): (?P<name>\w+ \(.+\))$',                           # unittest
     r'(?:test )?(?P<name>\S.*?) \.\.\. (?P<word>ok|FAIL|FAILED|ERROR)$',      # cargo test, unittest -v
