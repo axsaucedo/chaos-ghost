@@ -2,7 +2,7 @@
 
 **Question.** Are the things we take answers from right in the cases we use: the projects' own checks, git, and mutmut?
 
-**Answer.** The projects' own checks: yes, on three projects, once a check that always fails on this Mac is set aside. git: no, not alone. It misses 13 of 25 changes, and `git diff` itself writes to the repository. A 10-line walk of the tree sees 24 of them. mutmut: **not measured**, it could not be installed.
+**Answer.** The projects' own checks: yes, on three projects, once a check that always fails on this Mac is set aside. git: no, not alone. It misses 14 of 25 changes, and `git diff` itself writes to the repository. A 10-line walk of the tree sees 24 of them. mutmut: **not measured**, it could not be installed.
 
 Everything below is measured on 2026-12-24 on macOS, unless it says otherwise. The machine is heavily loaded (load average 100 to 220 on 10 cores), so times are upper bounds and not a basis for estimates.
 
@@ -56,7 +56,7 @@ One repository with a submodule, a linked worktree, and staged, unstaged, untrac
 | commit in a linked worktree | **no** | **no** | no | **no** | yes |
 | edit in a linked worktree | **no** | **no** | no | **no** | **no**, it is another folder |
 
-Counted one by one that is 25 changes. status, diff and stash list together miss 13. The tree with ctime misses one, the edit in a linked worktree, which is outside the folder.
+Counted one by one that is 25 changes. status, diff and stash list together miss 14. The tree with ctime misses one, the edit in a linked worktree, which is outside the folder.
 
 The smallest addition is this. Compare the result before and after:
 
