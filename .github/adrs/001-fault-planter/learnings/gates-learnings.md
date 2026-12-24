@@ -6,3 +6,4 @@
 - 2026-12-24. A project with a folder named `test` needs `.PHONY: test`. Without it `make test` does nothing and passes.
 - 2026-12-24. Gate 2. make test 38 of 38, holdouts 22 of 23 in 11 minutes, the last one waits for `--budget`. The holdouts found no defect in phase 2.
 - 2026-12-24. First real runs, small samples: go-humanize 7 of 9, heck 4 of 5, cram 3 of 6 although its `interactive.t` always fails here. The miss in heck, `src/lib.rs:142`, is one that the spike had found with other code. Plain `go test` names only failing checks, so the checks that never catch one cannot be listed, and the report did not say so.
+- 2026-12-24. Gate 3. make test 49 of 49, holdouts 26 of 27 in under 10 minutes, the last one waits for `--budget`. The holdouts for past bugs and branches passed on their first run.
