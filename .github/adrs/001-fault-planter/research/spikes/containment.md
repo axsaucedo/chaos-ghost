@@ -32,3 +32,9 @@
 **The first profile was wrong.** It allowed `network*` with a local address of localhost, and an outgoing connection to 1.1.1.1 went through. Only the script that tried it showed that. So the refusals need a standing check in our own suite, and not only a profile that looks right.
 
 **What it does not cover.** Reading is not limited, but nothing read can leave. Services that listen on localhost can be reached. Projects whose checks need a pty fail on the clean run. Opening ptys would mean writing to `/dev/ttys*`, which are also the owner's terminals, so that stays refused. Apple events are denied in the profile, but that rule was not tried. It guards against accidents, not against hostile code. `sandbox-exec` exists on macOS only, and Apple calls it deprecated.
+
+## The copy must not test the original
+
+A project installed in editable mode, or a link with an absolute path, makes the checks in the copy load the real source. Measured on a small Python project with `PYTHONPATH` pointing at the original, as an editable install does: with a fault in the copy, the check passes. The fault looks missed, and so would every other one.
+
+One more line in the profile stops it: `(deny file-read* (subpath (param "SRC")))`, where SRC is the real project. The check then fails with `ModuleNotFoundError`, reading through a link is refused too, and the copy itself still works. The clean run fails first, so the user learns of it before anything is planted.
