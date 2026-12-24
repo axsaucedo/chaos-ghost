@@ -231,8 +231,10 @@ def put_back(box, clean, planted=()):
     added = [name for name in planted if name not in clean]
     put(box, {name: None for name in added if os.path.lexists(os.path.join(box['src'], name))}
         | {name: kept for name, kept in clean.items() if state(box, name) != kept})
-    for name in added:
+    for folder in {os.path.dirname(os.path.join(box['src'], name)) for name in added}:
         try:
-            os.removedirs(os.path.dirname(os.path.join(box['src'], name)))
+            # This is not in the sandbox either, and a check may have left a link on the way.
+            if os.path.realpath(folder) == folder:
+                os.removedirs(folder)
         except OSError:
             pass  # the folder is in use, or already gone

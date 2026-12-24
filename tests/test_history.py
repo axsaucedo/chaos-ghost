@@ -1,5 +1,5 @@
 """Intents 5 and 6: past fixes that are undone, and faults only in what a branch changes."""
-import json, os, shutil, unittest
+import json, os, shutil
 
 from tests.common import ROOT, Case
 
@@ -108,6 +108,19 @@ class Past(History):
         self.assertIn('no past fix', err)
 
 
+class PastDamage(History):
+    source = 'real program'  # the disk says what is left
+
+    def test_a_folder_behind_a_link_is_not_removed(self):
+        real = self.dir + '/real'
+        os.makedirs(real + '/sub')
+        project = self.project({'lib/sub/gone.py': 'g = 1\n', 'a.py': 'a = 1\n'})
+        self.commit(project, 'fix: drop it', {'lib/sub/gone.py': None})
+        self.past(project, '--env', 'REAL=' + real, '--check',
+                  '! test -e lib/sub/gone.py || { rm -r lib; ln -s "$REAL" lib; }')
+        self.assertEqual(os.listdir(real), ['sub'])
+
+
 class PastByGit(History):
     source = 'real program'  # git undoes the same fix in a fresh clone, and says that the copy is clean again
 
@@ -143,7 +156,7 @@ class KnownFixes(History):
         self.git(self.dir, 'clone', '-q', f'{CLONES}/{name}', project)
         self.git(project, 'checkout', '-q', head)
         _, result = self.past(project, '--past', '1', '--check', 'go test ./...', '--env', 'GOMAXPROCS=2', '--env',
-                              'GOFLAGS=-p=2', '--env', 'CGO_ENABLED=0', '--env', 'GOTOOLCHAIN=local')
+                              'GOFLAGS=-p=2 -vet=off', '--env', 'CGO_ENABLED=0', '--env', 'GOTOOLCHAIN=local')
         found = [(p['commit'][:10], p['changed_test'], p['outcome']) for p in result['past'] if p['outcome'] != 'skipped']
         self.assertEqual(found, [(commit, True, outcome)])
 
@@ -159,8 +172,8 @@ class Since(History):
 
     def test_only_lines_that_the_branch_changes(self):
         def lines(name, *numbers):
-            # Every line is different and can take a fault, so a line of the diff stands for a place.
-            return ''.join(f'{name}{n} = {n}\n' for n in numbers)
+            # Every line is different and can take one fault, so a line of the diff stands for a place.
+            return ''.join(f'if {n}: {name}{n}\n' for n in numbers)
         project = self.project({'a.py': lines('a', *range(20)), 'b.py': lines('b', *range(9)), 'c.py': lines('c', *range(9)),
                                 'mit ä "q".py': lines('d', *range(5)), 'old.py': lines('o', *range(20))})
         self.git(project, 'checkout', '-q', '-b', 'side')
@@ -185,7 +198,7 @@ class Since(History):
         diff = self.git(project, 'diff', '-U0', '--cached', base, '--', ':!test_a.py')
         wanted = {line[1:] for line in diff.splitlines() if line.startswith('+') and not line.startswith('+++')}
         self.assertEqual(len(wanted), 8)
-        self.assertEqual({fault['before'] for fault in result['faults']}, wanted)
+        self.assertEqual(sorted(fault['before'] for fault in result['faults']), sorted(wanted))
         for fault in result['faults']:
             with open(f"{project}/{fault['file']}") as f:
                 self.assertEqual(f.read().split('\n')[fault['line'] - 1], fault['before'])
