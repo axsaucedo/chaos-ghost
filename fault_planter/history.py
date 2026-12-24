@@ -1,5 +1,5 @@
 """What git knows: past fixes that can be undone, and the lines that a branch changes."""
-import os, re, time
+import ast, os, re, time, warnings
 
 from . import faults
 from .running import Stop, git
@@ -24,7 +24,18 @@ def parts(name, content):
 
 
 def bare(name, content):
-    """The code without comments and spaces."""
+    """The code without comments, spaces and Python docstrings."""
+    if name.endswith('.py'):
+        try:
+            with warnings.catch_warnings(action='ignore'):
+                tree = ast.parse(content)
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) \
+                        and ast.get_docstring(node, clean=False) is not None:
+                    del node.body[0]
+            return ast.dump(tree)
+        except (SyntaxError, ValueError, RecursionError):
+            pass  # Python 2, or broken at that time
     code = re.sub(faults.LANGUAGES[faults.language(name)][1], lambda m: '' if m.lastgroup == 'comment' else m[0],
                   content, flags=re.S | re.M)
     return ''.join(code.split())
