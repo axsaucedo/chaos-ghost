@@ -136,7 +136,7 @@ def settle(fault, known):
     return fault | {'outcome': outcome, 'checks': checks, 'commands': commands, 'gone': gone}
 
 
-def measure(args, box, base):
+def measure(args, box, base, marks):
     if base:
         changed = history.changed_lines(box, base)
         if not any(lines and faults.is_source(path) and faults.language(path) for path, lines in changed.items()):
@@ -155,6 +155,8 @@ def measure(args, box, base):
     if base:
         by_file = {path: places for path, all_places in by_file.items()
                    if (places := [fault for fault in all_places if fault['line'] in changed[path]])}
+    unknown = marks and marks - {fault['id'] for places in (faults.find(clean)[0] if base else by_file).values()
+                                 for fault in places}
     build, more = builders(args, box, by_file)
     limits, known = {}, naming.nothing_known()
     for command in args.check:
@@ -168,7 +170,8 @@ def measure(args, box, base):
         say(f"past fix {number} of {len(fixes)} {past[-1]['outcome']} {fix['commit'][:10]} {fix['subject']}")
     order = faults.in_rounds(by_file, args.seed)
     places = len(order)
-    order = order[:args.count]
+    harmless = [fault | {'outcome': 'harmless', 'checks': [], 'commands': []} for fault in order if fault['id'] in marks]
+    order = [fault for fault in order if fault['id'] not in marks][:args.count]
     done = []
     for number, fault in enumerate(order, 1):
         done.append(settle(try_fault(box, build, limits, fault, clean, known), known))
@@ -200,6 +203,9 @@ def measure(args, box, base):
         notes.append('past bugs: none, ' + why)
     if not box['sandbox']:
         notes.append('the commands ran without a sandbox')
+    if unknown:
+        notes.append('marked as harmless, but the id fits no fault: ' + ', '.join(sorted(unknown)))
+    done += harmless
     summary = reporting.summary(done, places, args.seed)
     if args.count == 0 and undone:
         summary['exit'] = 0
@@ -221,11 +227,12 @@ def main():
     kept = record.place(args.record, project)
     base = history.merge_base(project, args.since) if args.since is not None else None
     commit = history.head(project)
+    marks, marked = history.harmless(project, base)
     before = running.witness(project)
     try:
         box = running.make_box(project, dict(args.env), not args.no_sandbox)
         try:
-            result = measure(args, box, base)
+            result = measure(args, box, base, marks)
         finally:
             running.remove_box(box)
     finally:
@@ -237,10 +244,13 @@ def main():
                 say('  ' + path)
     if changed:
         raise Stop('the project changed during the run')
-    status = result['summary']['exit']
+    result['notes'] += marked
+    status, harmless = result['summary']['exit'], result['summary']['harmless']
     if status == 2:
-        raise Stop('no valid fault' + (f", all {len(result['faults'])} do not build" if result['faults'] else
-                                       ', and no past fix that can be undone' if args.count == 0 else ''))
+        planted = len(result['faults']) - harmless
+        raise Stop('no valid fault' + (f', all {planted} do not build' if planted else
+                                       ', and no past fix that can be undone' if args.count == 0 else
+                                       f', all {harmless} are marked as harmless' if harmless else ''))
     new, content = record.entry(project, commit, args, result), record.read(kept)
     change = record.change(content, new)
     if args.json:

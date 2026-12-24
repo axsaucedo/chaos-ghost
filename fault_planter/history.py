@@ -110,6 +110,30 @@ def merge_base(project, ref):
         raise Stop(f'--since {ref}: it has no commit in common with the project as it is')
 
 
+def harmless(project, base):
+    """The ids that are marked as harmless, and notes. An edit made beside the change under test does not count."""
+    name = '.fault-planter/harmless.txt'
+    committed = text(project, f"{base or 'HEAD'}:{name}")
+    marks = set()
+    for number, line in enumerate(committed.split('\n'), 1):
+        words = line.partition('#')[0].split(maxsplit=1)
+        if len(words) == 1:
+            raise Stop(f'{name} line {number}: {words[0]} is marked without a reason')
+        if words:
+            marks.add(words[0])
+    now = ''
+    if os.path.isfile(f'{project}/{name}'):
+        with open(f'{project}/{name}', 'rb') as f:
+            now = os.fsdecode(f.read())
+    notes = []
+    if now.split() != committed.split():
+        notes.append(f'{name} was edited ' + ('after the merge base' if base else 'and not committed')
+                     + ', and the edit has no effect')
+    if marks and not base:
+        notes.append(f'{name}: the tool cannot tell who committed a mark, --since REF takes only those from before a branch')
+    return marks, notes
+
+
 def changed_lines(box, base):
     """The numbers of the lines that are new or changed since then, for each file. The copy has all work committed."""
     names = git(box['src'], 'diff', '--name-only', '-z', base, 'HEAD').split('\0')[:-1]

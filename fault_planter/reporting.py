@@ -42,7 +42,7 @@ def as_text(result, commands):
     lines += [''] if lines else []
     lines += [f"caught {count['caught']} of {count['caught'] + count['missed']}",
              f"invalid {count['invalid']}, timed out {count['timeout']}, harmless {count['harmless']}",
-             f"planted {len(faults)} of {count['places']} places, seed {count['seed']}",
+             f"planted {len(faults) - count['harmless']} of {count['places']} places, seed {count['seed']}",
              *past_lines(result['past'], result['notes'])]
     for outcome, title in ('missed', 'missed'), ('timeout', 'timed out'):
         for fault in faults:
