@@ -43,7 +43,7 @@ class Recorded(Case):
                 if any(word in sample for word in NAMES_PASSES):
                     self.assertEqual(len(names) - sum(names.values()), passed - repeats[0])
                 seen += 1
-        self.assertEqual(seen, 20)
+        self.assertEqual(seen, 21)
 
     def test_go_names_every_test_that_it_says_it_runs(self):
         for sample in 'go-pass-verbose.txt', 'go-fail-verbose.txt':
@@ -74,7 +74,7 @@ class Flaky(Case):
     source = 'real program'  # the shell counts the runs and grep looks at the file
 
     def shaky(self, fails, *options):
-        project = self.project({'step.py': 'STEP = 1\n', 'tap.sh': TAP})
+        project = self.project({'step.py': 'STEP = 1\n', 'tap.sh': TAP}, 'project' + fails.replace(' ', '-'))
         status, out, err = self.tool(project, '--json', '--check', 'sh tap.sh', '--env', 'FAILS=' + fails, *options)
         self.assertTrue(out, err)
         result = json.loads(out)
@@ -82,9 +82,10 @@ class Flaky(Case):
                 {c['name']: (c['state'], c['caught']) for c in result['checks']})
 
     def test_a_flaky_check_never_gets_a_catch(self):
-        # Runs 1 to 3 are the clean ones. Then: once for one fault, for one fault twice and then again,
-        # in the clean run, and for the first fault twice and in the last clean run.
-        for fails in '4', '4 5 6 8', '2', '4 5 8', '6 7 8':
+        # Runs 1 to 3 are the clean ones, 4 and 5 are the fault that solid catches, 6 is the other fault, which runs
+        # again as 7 when shaky fails there. The last run is clean again. In the last three cases a catch by shaky is
+        # confirmed first and must be taken back later.
+        for fails in '4', '4 5 6', '4 5 7', '6 7 8':
             with self.subTest(fails=fails):
                 status, faults, checks = self.shaky(fails)
                 self.assertEqual(faults, {'STEP = 2': ('missed', []), 'pass': ('caught', ['solid'])})
