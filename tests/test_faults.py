@@ -188,7 +188,8 @@ class Rules(Case):
             'd.ts': 'const x = a === 1;\n',
             'e.rs': "fn f<'a>(x: &'a i32) -> bool { // 8 + 8\n    *x > 1\n}\n#[cfg(test)]\nmod checks { fn g() { 9 + 9; } }\n",
             'test_a.py': 'x = 1\n', 'tests/a.py': 'x = 1\n', 'docs/a.py': 'x = 1\n', '.tools/a.py': 'x = 1\n',
-            'vendor/a.go': 'var x = 1\n', 'run.sh': 'x=1\n'})
+            'example/a.py': 'x = 1\n', 'benchmark/a.py': 'x = 1\n', 'bench/a.py': 'x = 1\n', 'lib/perf/a.py': 'x = 1\n',
+            'd.min.js': 'x = 1\n', 'vendor/a.go': 'var x = 1\n', 'run.sh': 'x=1\n'})
         with open(project + '/latin.py', 'wb') as f:
             f.write(b'x = "\xe9"\n')
         result = self.planted(project)
