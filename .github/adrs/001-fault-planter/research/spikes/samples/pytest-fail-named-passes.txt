@@ -1,0 +1,99 @@
+# project: iniconfig 3ea727e; version: pytest 9.1.1, Python 3.13.6
+# fault: src/iniconfig/_parse.py, sed 's/COMMENTCHARS = "#;"/COMMENTCHARS = "#"/'
+# command: PYTHONPATH=src python3 -m pytest -p no:cacheprovider testing/test_iniconfig.py -q --tb=no -rA
+# exit status: 1
+
+.....FF...................................FFFF.......................... [ 80%]
+..................                                                       [100%]
+=========================== short test summary info ============================
+PASSED testing/test_iniconfig.py::test_tokenize[assignment in value]
+PASSED testing/test_iniconfig.py::test_tokenize[blank line]
+PASSED testing/test_iniconfig.py::test_tokenize[comment]
+PASSED testing/test_iniconfig.py::test_tokenize[comment on section]
+PASSED testing/test_iniconfig.py::test_tokenize[comment on value]
+PASSED testing/test_iniconfig.py::test_tokenize[continuations on several values]
+PASSED testing/test_iniconfig.py::test_tokenize[empty value]
+PASSED testing/test_iniconfig.py::test_tokenize[equality gets precedence]
+PASSED testing/test_iniconfig.py::test_tokenize[pseudo section syntax in value]
+PASSED testing/test_iniconfig.py::test_tokenize[section]
+PASSED testing/test_iniconfig.py::test_tokenize[use of colon for name-values]
+PASSED testing/test_iniconfig.py::test_tokenize[use of colon without space]
+PASSED testing/test_iniconfig.py::test_tokenize[value]
+PASSED testing/test_iniconfig.py::test_tokenize[value in section]
+PASSED testing/test_iniconfig.py::test_tokenize[value with aligned continuation]
+PASSED testing/test_iniconfig.py::test_tokenize[value with continuation]
+PASSED testing/test_iniconfig.py::test_parse_empty
+PASSED testing/test_iniconfig.py::test_ParseError
+PASSED testing/test_iniconfig.py::test_continuation_needs_perceeding_token
+PASSED testing/test_iniconfig.py::test_continuation_cant_be_after_section
+PASSED testing/test_iniconfig.py::test_section_cant_be_empty
+PASSED testing/test_iniconfig.py::test_error_on_weird_lines[!!]
+PASSED testing/test_iniconfig.py::test_iniconfig_from_file
+PASSED testing/test_iniconfig.py::test_iniconfig_section_first
+PASSED testing/test_iniconfig.py::test_iniconig_section_duplicate_fails
+PASSED testing/test_iniconfig.py::test_iniconfig_duplicate_key_fails
+PASSED testing/test_iniconfig.py::test_iniconfig_lineof
+PASSED testing/test_iniconfig.py::test_iniconfig_get_convert
+PASSED testing/test_iniconfig.py::test_iniconfig_get_missing
+PASSED testing/test_iniconfig.py::test_section_get
+PASSED testing/test_iniconfig.py::test_missing_section
+PASSED testing/test_iniconfig.py::test_section_getitem
+PASSED testing/test_iniconfig.py::test_section_iter
+PASSED testing/test_iniconfig.py::test_config_iter
+PASSED testing/test_iniconfig.py::test_config_contains
+PASSED testing/test_iniconfig.py::test_iter_file_order
+PASSED testing/test_iniconfig.py::test_example_pypirc
+PASSED testing/test_iniconfig.py::test_api_import
+PASSED testing/test_iniconfig.py::test_iscommentline_true[#qwe]
+PASSED testing/test_iniconfig.py::test_iscommentline_true[  #qwe]
+PASSED testing/test_iniconfig.py::test_parse_preserves_inline_comments_when_disabled
+PASSED testing/test_iniconfig.py::test_constructor_preserves_inline_comments_for_backward_compatibility
+PASSED testing/test_iniconfig.py::test_unicode_whitespace_stripped
+PASSED testing/test_iniconfig.py::test_unicode_whitespace_in_section_names_with_opt_in
+PASSED testing/test_iniconfig.py::test_unicode_whitespace_in_key_names
+PASSED testing/test_iniconfig.py::test_utf8_bom_file
+PASSED testing/test_iniconfig.py::test_utf8_bom_in_data_string
+PASSED testing/test_iniconfig.py::test_parse_utf8_bom_file
+PASSED testing/test_iniconfig.py::test_universal_newlines[\n]
+PASSED testing/test_iniconfig.py::test_universal_newlines[\r\n]
+PASSED testing/test_iniconfig.py::test_universal_newlines[\r]
+PASSED testing/test_iniconfig.py::test_form_feed_line_is_blank
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}[b]\n-2-\x0b]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}[b]\n-2-\x0c]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}[b]\n-2-\x1c]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}[b]\n-2-\x1d]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}[b]\n-2-\x1e]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}[b]\n-2-\x85]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}[b]\n-2-\u2028]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}[b]\n-2-\u2029]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}x = 1\n-2-\x0b]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}x = 1\n-2-\x0c]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}x = 1\n-2-\x1c]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}x = 1\n-2-\x1d]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}x = 1\n-2-\x1e]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}x = 1\n-2-\x85]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}x = 1\n-2-\u2028]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v\n{sep}x = 1\n-2-\u2029]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = one{sep}two\n-1-\x0b]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = one{sep}two\n-1-\x0c]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = one{sep}two\n-1-\x1c]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = one{sep}two\n-1-\x1d]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = one{sep}two\n-1-\x1e]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = one{sep}two\n-1-\x85]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = one{sep}two\n-1-\u2028]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = one{sep}two\n-1-\u2029]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v{sep}\n-1-\x0b]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v{sep}\n-1-\x0c]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v{sep}\n-1-\x1c]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v{sep}\n-1-\x1d]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v{sep}\n-1-\x1e]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v{sep}\n-1-\x85]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v{sep}\n-1-\u2028]
+PASSED testing/test_iniconfig.py::test_other_line_separators_rejected[[a]\nk = v{sep}\n-1-\u2029]
+FAILED testing/test_iniconfig.py::test_tokenize[comment2] - iniconfig.excepti...
+FAILED testing/test_iniconfig.py::test_tokenize[comment2 on section] - inicon...
+FAILED testing/test_iniconfig.py::test_iscommentline_true[;qwe] - AssertionEr...
+FAILED testing/test_iniconfig.py::test_iscommentline_true[ ;qwe] - AssertionE...
+FAILED testing/test_iniconfig.py::test_parse_strips_inline_comments - Asserti...
+FAILED testing/test_iniconfig.py::test_parse_strips_inline_comments_from_continuations
+6 failed, 84 passed in 0.20s

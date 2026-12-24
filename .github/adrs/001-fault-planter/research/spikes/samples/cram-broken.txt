@@ -1,0 +1,14 @@
+# project: cram d245cca; version: cram d245cca, Python 3.13.6
+# fault: cram/_main.py, sed 's/^import os$/import os(/'
+# command: PYTHON=python3 PYTHONPATH=$PWD scripts/cram tests/usage.t
+# exit status: 1
+
+Traceback (most recent call last):
+  File "BOX/src/scripts/cram", line 4, in <module>
+    import cram
+  File "BOX/src/cram/__init__.py", line 3, in <module>
+    from cram._main import main
+  File "BOX/src/cram/_main.py", line 4
+    import os(
+             ^
+SyntaxError: invalid syntax

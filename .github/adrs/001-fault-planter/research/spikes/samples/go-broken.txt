@@ -1,0 +1,10 @@
+# project: go-humanize 40bf541; version: go 1.25.1
+# fault: ordinals.go, sed 's/n := x/n := y/'
+# command: go test ./...
+# exit status: 1
+
+# github.com/dustin/go-humanize
+./ordinals.go:13:7: undefined: y
+FAIL	github.com/dustin/go-humanize [build failed]
+FAIL	github.com/dustin/go-humanize/english [build failed]
+FAIL

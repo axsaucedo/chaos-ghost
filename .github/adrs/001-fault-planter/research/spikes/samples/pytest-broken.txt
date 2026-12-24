@@ -1,0 +1,27 @@
+# project: iniconfig 3ea727e; version: pytest 9.1.1, Python 3.13.6
+# fault: src/iniconfig/_parse.py, sed 's/COMMENTCHARS = "#;"/COMMENTCHARS = ("#;"/'
+# command: PYTHONPATH=src python3 -m pytest -p no:cacheprovider testing/test_iniconfig.py
+# exit status: 1
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 189, in _run_module_as_main
+  File "<frozen runpy>", line 148, in _get_module_details
+  File "<frozen runpy>", line 112, in _get_module_details
+  File "HOME/.pyenv/versions/3.13.6/lib/python3.13/site-packages/pytest/__init__.py", line 9, in <module>
+    from _pytest.assertion import register_assert_rewrite
+  File "HOME/.pyenv/versions/3.13.6/lib/python3.13/site-packages/_pytest/assertion/__init__.py", line 12, in <module>
+    from _pytest.assertion import rewrite
+  File "HOME/.pyenv/versions/3.13.6/lib/python3.13/site-packages/_pytest/assertion/rewrite.py", line 44, in <module>
+    from _pytest.assertion import util
+  File "HOME/.pyenv/versions/3.13.6/lib/python3.13/site-packages/_pytest/assertion/util.py", line 24, in <module>
+    from _pytest.config import Config
+  File "HOME/.pyenv/versions/3.13.6/lib/python3.13/site-packages/_pytest/config/__init__.py", line 50, in <module>
+    from .findpaths import ConfigDict
+  File "HOME/.pyenv/versions/3.13.6/lib/python3.13/site-packages/_pytest/config/findpaths.py", line 13, in <module>
+    import iniconfig
+  File "BOX/src/src/iniconfig/__init__.py", line 15, in <module>
+    from . import _parse
+  File "BOX/src/src/iniconfig/_parse.py", line 9
+    COMMENTCHARS = ("#;"
+                   ^
+SyntaxError: '(' was never closed

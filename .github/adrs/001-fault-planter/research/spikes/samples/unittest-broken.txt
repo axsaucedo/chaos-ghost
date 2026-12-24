@@ -1,0 +1,28 @@
+# project: mypy_extensions df7b705; version: unittest, Python 3.13.6
+# fault: mypy_extensions.py, sed 's/kwargs.pop('total', True)/kwargs.pop('total', True/'
+# command: python3 -m unittest discover tests
+# exit status: 1
+
+E
+======================================================================
+ERROR: testextensions (unittest.loader._FailedTest.testextensions)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: testextensions
+Traceback (most recent call last):
+  File "HOME/.pyenv/versions/3.13.6/lib/python3.13/unittest/loader.py", line 396, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "HOME/.pyenv/versions/3.13.6/lib/python3.13/unittest/loader.py", line 339, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "BOX/src/tests/testextensions.py", line 8, in <module>
+    from mypy_extensions import TypedDict, i64, i32, i16, i8, u64, u32, u16, u8
+  File "BOX/src/mypy_extensions.py", line 31
+    total = kwargs.pop('total', True
+                      ^
+SyntaxError: '(' was never closed
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)

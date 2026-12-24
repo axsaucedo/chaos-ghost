@@ -1,0 +1,221 @@
+# project: iniconfig 3ea727e; version: pytest 9.1.1, Python 3.13.6
+# fault: src/iniconfig/_parse.py, sed 's/COMMENTCHARS = "#;"/COMMENTCHARS = "#"/'
+# command: PYTHONPATH=src python3 -m pytest -p no:cacheprovider testing/test_iniconfig.py
+# exit status: 1
+
+============================= test session starts ==============================
+platform darwin -- Python 3.13.6, pytest-9.1.1, pluggy-1.6.0
+rootdir: BOX/src
+configfile: pyproject.toml
+plugins: asyncio-1.4.0, logfire-4.37.0, anyio-4.13.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 90 items
+
+testing/test_iniconfig.py .....FF...................................FFFF [ 51%]
+............................................                             [100%]
+
+=================================== FAILURES ===================================
+___________________________ test_tokenize[comment2] ____________________________
+
+input = '; comment', expected = []
+
+    def test_tokenize(input: str, expected: list[PL]) -> None:
+>       parsed = parse(input)
+                 ^^^^^^^^^^^^
+
+testing/test_iniconfig.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+testing/test_iniconfig.py:75: in parse
+    return parse_lines("sample", input.splitlines(True))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/iniconfig/_parse.py:100: in parse_lines
+    name, data = _parseline(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = 'sample', line = '; comment', lineno = 0, strip_inline_comments = False
+strip_section_whitespace = False
+
+    def _parseline(
+        path: str,
+        line: str,
+        lineno: int,
+        strip_inline_comments: bool,
+        strip_section_whitespace: bool,
+    ) -> tuple[str | None, str | None]:
+        # blank lines
+        if iscommentline(line):
+            line = ""
+        else:
+            line = line.rstrip()
+        if not line:
+            return None, None
+        # section
+        if line[0] == "[":
+            realline = line
+            for c in COMMENTCHARS:
+                line = line.split(c)[0].rstrip()
+            if line[-1] == "]":
+                section_name = line[1:-1]
+                # Optionally strip whitespace from section name (issue #4)
+                if strip_section_whitespace:
+                    section_name = section_name.strip()
+                return section_name, None
+            return None, realline.strip()
+        # value
+        elif not line[0].isspace():
+            try:
+                name, value = line.split("=", 1)
+                if ":" in name:
+                    raise ValueError()
+            except ValueError:
+                try:
+                    name, value = line.split(":", 1)
+                except ValueError:
+>                   raise ParseError(path, lineno, f"unexpected line: {line!r}") from None
+E                   iniconfig.exceptions.ParseError: sample:1: unexpected line: '; comment'
+
+src/iniconfig/_parse.py:157: ParseError
+______________________ test_tokenize[comment2 on section] ______________________
+
+input = '[section] ;comment'
+expected = [ParsedLine(lineno=0, section='section', name=None, value=None)]
+
+    def test_tokenize(input: str, expected: list[PL]) -> None:
+>       parsed = parse(input)
+                 ^^^^^^^^^^^^
+
+testing/test_iniconfig.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+testing/test_iniconfig.py:75: in parse
+    return parse_lines("sample", input.splitlines(True))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = 'sample', line_iter = ['[section] ;comment']
+strip_inline_comments = False, strip_section_whitespace = False
+
+    def parse_lines(
+        path: str,
+        line_iter: list[str],
+        *,
+        strip_inline_comments: bool = False,
+        strip_section_whitespace: bool = False,
+    ) -> list[ParsedLine]:
+        result: list[ParsedLine] = []
+        section = None
+        for lineno, line in enumerate(line_iter):
+            name, data = _parseline(
+                path, line, lineno, strip_inline_comments, strip_section_whitespace
+            )
+            # new value
+            if name is not None and data is not None:
+                result.append(ParsedLine(lineno, section, name, [data] if data else []))
+            # new section
+            elif name is not None and data is None:
+                if not name:
+                    raise ParseError(path, lineno, "empty section name")
+                section = name
+                result.append(ParsedLine(lineno, section, None, None))
+            # continuation
+            elif name is None and data is not None:
+                value = result[-1].value if result else None
+                if value is None:
+>                   raise ParseError(path, lineno, "unexpected value continuation")
+E                   iniconfig.exceptions.ParseError: sample:1: unexpected value continuation
+
+src/iniconfig/_parse.py:116: ParseError
+________________________ test_iscommentline_true[;qwe] _________________________
+
+line = ';qwe'
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "#qwe",
+            "  #qwe",
+            ";qwe",
+            " ;qwe",
+        ],
+    )
+    def test_iscommentline_true(line: str) -> None:
+>       assert iscommentline(line)
+E       AssertionError: assert False
+E        +  where False = iscommentline(';qwe')
+
+testing/test_iniconfig.py:316: AssertionError
+________________________ test_iscommentline_true[ ;qwe] ________________________
+
+line = ' ;qwe'
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "#qwe",
+            "  #qwe",
+            ";qwe",
+            " ;qwe",
+        ],
+    )
+    def test_iscommentline_true(line: str) -> None:
+>       assert iscommentline(line)
+E       AssertionError: assert False
+E        +  where False = iscommentline(' ;qwe')
+
+testing/test_iniconfig.py:316: AssertionError
+______________________ test_parse_strips_inline_comments _______________________
+
+    def test_parse_strips_inline_comments() -> None:
+        """Test that IniConfig.parse() strips inline comments from values by default."""
+        config = IniConfig.parse(
+            "test.ini",
+            data=dedent(
+                """
+                [section1]
+                name1 = value1 # this is a comment
+                name2 = value2 ; this is also a comment
+                name3 = value3# no space before comment
+                list = a, b, c # some items
+                """
+            ),
+        )
+        assert config["section1"]["name1"] == "value1"
+>       assert config["section1"]["name2"] == "value2"
+E       AssertionError: assert 'value2 ; thi...lso a comment' == 'value2'
+E         
+E         - value2
+E         + value2 ; this is also a comment
+
+testing/test_iniconfig.py:334: AssertionError
+_____________ test_parse_strips_inline_comments_from_continuations _____________
+
+    def test_parse_strips_inline_comments_from_continuations() -> None:
+        """Test that inline comments are stripped from continuation lines."""
+        config = IniConfig.parse(
+            "test.ini",
+            data=dedent(
+                """
+                [section]
+                names =
+                    Alice # first person
+                    Bob ; second person
+                    Charlie
+                """
+            ),
+        )
+>       assert config["section"]["names"] == "Alice\nBob\nCharlie"
+E       AssertionError: assert 'Alice\nBob ;...rson\nCharlie' == 'Alice\nBob\nCharlie'
+E         
+E           Alice
+E         - Bob
+E         + Bob ; second person
+E           Charlie
+
+testing/test_iniconfig.py:353: AssertionError
+=========================== short test summary info ============================
+FAILED testing/test_iniconfig.py::test_tokenize[comment2] - iniconfig.excepti...
+FAILED testing/test_iniconfig.py::test_tokenize[comment2 on section] - inicon...
+FAILED testing/test_iniconfig.py::test_iscommentline_true[;qwe] - AssertionEr...
+FAILED testing/test_iniconfig.py::test_iscommentline_true[ ;qwe] - AssertionE...
+FAILED testing/test_iniconfig.py::test_parse_strips_inline_comments - Asserti...
+FAILED testing/test_iniconfig.py::test_parse_strips_inline_comments_from_continuations
+========================= 6 failed, 84 passed in 0.27s =========================

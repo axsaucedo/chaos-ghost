@@ -1,0 +1,24 @@
+# project: jsmn 25647e6; version: Apple clang version 21.0.0 (clang-2100.5.3.3)
+# command: make test
+# exit status: 0
+
+cc   test/tests.c -o test/test_default
+./test/test_default
+
+PASSED: 16
+FAILED: 0
+cc -DJSMN_STRICT=1   test/tests.c -o test/test_strict
+./test/test_strict
+
+PASSED: 16
+FAILED: 0
+cc -DJSMN_PARENT_LINKS=1   test/tests.c -o test/test_links
+./test/test_links
+
+PASSED: 16
+FAILED: 0
+cc -DJSMN_STRICT=1 -DJSMN_PARENT_LINKS=1   test/tests.c -o test/test_strict_links
+./test/test_strict_links
+
+PASSED: 16
+FAILED: 0

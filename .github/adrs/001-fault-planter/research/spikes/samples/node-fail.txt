@@ -1,0 +1,291 @@
+# project: fast-content-type-parse c12e5dc; version: node v26.15.1
+# fault: index.js, sed 's/(upper \& UPPER) !== 0/(upper \& UPPER) === 0/'
+# command: node --test
+# exit status: 1
+
+▶ parse
+  ✔ should parse basic type (1.958458ms)
+  ✔ should parse with suffix (0.100875ms)
+  ✔ should parse every tchar in type, subtype and parameters (1.250458ms)
+  ✔ should parse basic type with surrounding OWS (0.488458ms)
+  ✔ should parse parameters (3.975667ms)
+  ✔ should parse parameters with extra OWS (0.191666ms)
+  ✔ should parse empty parameters (0.089875ms)
+  ✖ should keep the first occurrence of a duplicate parameter (2.432875ms)
+  ✔ should not be confused by special property names (0.293375ms)
+  ✖ should lower-case type (0.279166ms)
+  ✖ should lower-case parameter names (0.125625ms)
+  ✔ should unquote parameter values (0.075667ms)
+  ✔ should unquote parameter values with escapes (0.061833ms)
+  ✔ should accept qdtext and quoted-pair characters (0.052625ms)
+  ✔ should handle balanced quotes (0.035625ms)
+  ✔ should return a null prototype parameters object (0.029125ms)
+  ✔ should throw on invalid media type "" (0.45025ms)
+  ✔ should throw on invalid media type " " (0.026917ms)
+  ✔ should throw on invalid media type "\t" (0.021791ms)
+  ✔ should throw on invalid media type "null" (0.019541ms)
+  ✔ should throw on invalid media type "undefined" (0.022375ms)
+  ✔ should throw on invalid media type "/" (0.034666ms)
+  ✔ should throw on invalid media type "text/" (0.037ms)
+  ✔ should throw on invalid media type "/plain" (0.016125ms)
+  ✔ should throw on invalid media type "text / plain" (0.022959ms)
+  ✔ should throw on invalid media type "text/;plain" (0.021417ms)
+  ✔ should throw on invalid media type "text/\"plain\"" (0.01925ms)
+  ✔ should throw on invalid media type "text/p£ain" (0.023416ms)
+  ✔ should throw on invalid media type "text/(plain)" (0.019167ms)
+  ✔ should throw on invalid media type "text/@plain" (0.016292ms)
+  ✔ should throw on invalid media type "text/plain,wrong" (0.019167ms)
+  ✔ should throw on invalid media type "text/plain/wrong" (0.0165ms)
+  ✔ should throw on invalid media type "text/plain wrong" (0.015041ms)
+  ✔ should throw on invalid media type "\r\ntext/html\r\n" (1.209875ms)
+  ✔ should throw on invalid media type "\ntext/html" (0.05325ms)
+  ✔ should throw on invalid media type "text/html\n" (0.021708ms)
+  ✔ should throw on invalid media type "text/html\r" (0.017042ms)
+  ✔ should throw on invalid media type "text/html\u000b" (0.016459ms)
+  ✔ should throw on invalid media type "text/html\f" (0.041084ms)
+  ✔ should throw on invalid media type "text/html\n; charset=utf-8" (0.023ms)
+  ✔ should throw on invalid media type " text/html " (0.01675ms)
+  ✔ should throw on invalid media type " text/html " (0.018958ms)
+  ✔ should throw on invalid media type "　text/html﻿" (0.016416ms)
+  ✔ should throw on invalid media type " text/html " (0.016417ms)
+  ✔ should throw on invalid media type "﻿text/html" (0.020542ms)
+  ✔ should throw on invalid parameter format (0.216209ms)
+  ✔ should require argument (0.057083ms)
+  ✔ should reject non-strings (0.183916ms)
+✖ parse (16.816083ms)
+▶ safeParse
+  ✔ should safeParse basic type (0.049417ms)
+  ✔ should safeParse with suffix (0.025ms)
+  ✔ should safeParse every tchar in type, subtype and parameters (0.050375ms)
+  ✔ should safeParse basic type with surrounding OWS (0.140666ms)
+  ✔ should safeParse parameters (0.077417ms)
+  ✔ should safeParse parameters with extra OWS (0.052084ms)
+  ✔ should safeParse empty parameters (0.044ms)
+  ✖ should keep the first occurrence of a duplicate parameter (0.196583ms)
+  ✔ should not be confused by special property names (0.051042ms)
+  ✖ should lower-case type (0.075583ms)
+  ✖ should lower-case parameter names (0.100584ms)
+  ✔ should unquote parameter values (0.0325ms)
+  ✔ should unquote parameter values with escapes (0.028292ms)
+  ✔ should accept qdtext and quoted-pair characters (0.037167ms)
+  ✔ should handle balanced quotes (0.029375ms)
+  ✔ should return a null prototype parameters object (0.025417ms)
+  ✔ should return defaultContentType on invalid media type "" (0.236792ms)
+  ✔ should return defaultContentType on invalid media type " " (0.01525ms)
+  ✔ should return defaultContentType on invalid media type "\t" (0.014291ms)
+  ✔ should return defaultContentType on invalid media type "null" (0.011917ms)
+  ✔ should return defaultContentType on invalid media type "undefined" (0.012042ms)
+  ✔ should return defaultContentType on invalid media type "/" (0.011ms)
+  ✔ should return defaultContentType on invalid media type "text/" (0.011625ms)
+  ✔ should return defaultContentType on invalid media type "/plain" (0.037333ms)
+  ✔ should return defaultContentType on invalid media type "text / plain" (0.013958ms)
+  ✔ should return defaultContentType on invalid media type "text/;plain" (0.020083ms)
+  ✔ should return defaultContentType on invalid media type "text/\"plain\"" (0.012ms)
+  ✔ should return defaultContentType on invalid media type "text/p£ain" (0.017583ms)
+  ✔ should return defaultContentType on invalid media type "text/(plain)" (0.011542ms)
+  ✔ should return defaultContentType on invalid media type "text/@plain" (0.011041ms)
+  ✔ should return defaultContentType on invalid media type "text/plain,wrong" (0.011916ms)
+  ✔ should return defaultContentType on invalid media type "text/plain/wrong" (0.011333ms)
+  ✔ should return defaultContentType on invalid media type "text/plain wrong" (0.011667ms)
+  ✔ should return defaultContentType on invalid media type "\r\ntext/html\r\n" (0.012208ms)
+  ✔ should return defaultContentType on invalid media type "\ntext/html" (0.010875ms)
+  ✔ should return defaultContentType on invalid media type "text/html\n" (0.011334ms)
+  ✔ should return defaultContentType on invalid media type "text/html\r" (0.014875ms)
+  ✔ should return defaultContentType on invalid media type "text/html\u000b" (0.011375ms)
+  ✔ should return defaultContentType on invalid media type "text/html\f" (0.011458ms)
+  ✔ should return defaultContentType on invalid media type "text/html\n; charset=utf-8" (0.011708ms)
+  ✔ should return defaultContentType on invalid media type " text/html " (0.013333ms)
+  ✔ should return defaultContentType on invalid media type " text/html " (0.013291ms)
+  ✔ should return defaultContentType on invalid media type "　text/html﻿" (0.013542ms)
+  ✔ should return defaultContentType on invalid media type " text/html " (0.011ms)
+  ✔ should return defaultContentType on invalid media type "﻿text/html" (0.01275ms)
+  ✔ should return defaultContentType on invalid parameter format (0.169459ms)
+  ✔ should return defaultContentType on missing argument (0.026875ms)
+  ✔ should return defaultContentType on non-strings (0.019708ms)
+✖ safeParse (2.633625ms)
+ℹ tests 98
+ℹ suites 0
+ℹ pass 90
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 209.903333
+
+✖ failing tests:
+
+test at test/index.test.js:131:11
+✖ should keep the first occurrence of a duplicate parameter (2.432875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:
+  
+  NullObject <[Object: null prototype] {}> {
+    CHARSET: 'latin1',
+    charset: 'utf-8',
+    foo: 'bar'
+  }
+  
+  should loosely deep-equal
+  
+  {
+    charset: 'utf-8',
+    foo: 'bar'
+  }
+      at assert.<computed> [as deepEqual] (node:internal/test_runner/test:353:18)
+      at TestContext.<anonymous> (BOX/src/test/index.test.js:134:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:896:14)
+      at Test.run (node:internal/test_runner/test:1446:25)
+      at Test.start (node:internal/test_runner/test:1306:17)
+      at TestContext.test (node:internal/test_runner/test:409:20)
+      at TestContext.<anonymous> (BOX/src/test/index.test.js:131:11)
+      at async Test.run (node:internal/test_runner/test:1453:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:363:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { charset: 'utf-8', CHARSET: 'latin1', foo: 'bar' },
+    expected: { charset: 'utf-8', foo: 'bar' },
+    operator: 'deepEqual',
+    diff: 'simple'
+  }
+
+test at test/index.test.js:145:11
+✖ should lower-case type (0.279166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + 'IMAGE/SVG+XML'
+  - 'image/svg+xml'
+  
+      at assert.<computed> [as deepStrictEqual] (node:internal/test_runner/test:353:18)
+      at TestContext.<anonymous> (BOX/src/test/index.test.js:148:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:896:14)
+      at Test.run (node:internal/test_runner/test:1446:25)
+      at Test.start (node:internal/test_runner/test:1306:17)
+      at TestContext.test (node:internal/test_runner/test:409:20)
+      at TestContext.<anonymous> (BOX/src/test/index.test.js:145:11)
+      at async Test.run (node:internal/test_runner/test:1453:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:363:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'IMAGE/SVG+XML',
+    expected: 'image/svg+xml',
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/index.test.js:151:11
+✖ should lower-case parameter names (0.125625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:
+  
+  NullObject <[Object: null prototype] {}> {
+    Charset: 'UTF-8'
+  }
+  
+  should loosely deep-equal
+  
+  {
+    charset: 'UTF-8'
+  }
+      at assert.<computed> [as deepEqual] (node:internal/test_runner/test:353:18)
+      at TestContext.<anonymous> (BOX/src/test/index.test.js:155:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:896:14)
+      at Test.run (node:internal/test_runner/test:1446:25)
+      at Test.start (node:internal/test_runner/test:1306:17)
+      at TestContext.test (node:internal/test_runner/test:409:20)
+      at TestContext.<anonymous> (BOX/src/test/index.test.js:151:11)
+      at async Test.run (node:internal/test_runner/test:1453:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:363:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { Charset: 'UTF-8' },
+    expected: { charset: 'UTF-8' },
+    operator: 'deepEqual',
+    diff: 'simple'
+  }
+
+test at test/index.test.js:291:11
+✖ should keep the first occurrence of a duplicate parameter (0.196583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:
+  
+  NullObject <[Object: null prototype] {}> {
+    CHARSET: 'latin1',
+    charset: 'utf-8',
+    foo: 'bar'
+  }
+  
+  should loosely deep-equal
+  
+  {
+    charset: 'utf-8',
+    foo: 'bar'
+  }
+      at assert.<computed> [as deepEqual] (node:internal/test_runner/test:353:18)
+      at TestContext.<anonymous> (BOX/src/test/index.test.js:294:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:896:14)
+      at Test.run (node:internal/test_runner/test:1446:25)
+      at Test.start (node:internal/test_runner/test:1306:17)
+      at TestContext.test (node:internal/test_runner/test:409:20)
+      at TestContext.<anonymous> (BOX/src/test/index.test.js:291:11)
+      at async Test.run (node:internal/test_runner/test:1453:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1018:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { charset: 'utf-8', CHARSET: 'latin1', foo: 'bar' },
+    expected: { charset: 'utf-8', foo: 'bar' },
+    operator: 'deepEqual',
+    diff: 'simple'
+  }
+
+test at test/index.test.js:305:11
+✖ should lower-case type (0.075583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + 'IMAGE/SVG+XML'
+  - 'image/svg+xml'
+  
+      at assert.<computed> [as deepStrictEqual] (node:internal/test_runner/test:353:18)
+      at TestContext.<anonymous> (BOX/src/test/index.test.js:308:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:896:14)
+      at Test.run (node:internal/test_runner/test:1446:25)
+      at Test.start (node:internal/test_runner/test:1306:17)
+      at TestContext.test (node:internal/test_runner/test:409:20)
+      at TestContext.<anonymous> (BOX/src/test/index.test.js:305:11)
+      at async Test.run (node:internal/test_runner/test:1453:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1018:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'IMAGE/SVG+XML',
+    expected: 'image/svg+xml',
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/index.test.js:311:11
+✖ should lower-case parameter names (0.100584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:
+  
+  NullObject <[Object: null prototype] {}> {
+    Charset: 'UTF-8'
+  }
+  
+  should loosely deep-equal
+  
+  {
+    charset: 'UTF-8'
+  }
+      at assert.<computed> [as deepEqual] (node:internal/test_runner/test:353:18)
+      at TestContext.<anonymous> (BOX/src/test/index.test.js:315:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:896:14)
+      at Test.run (node:internal/test_runner/test:1446:25)
+      at Test.start (node:internal/test_runner/test:1306:17)
+      at TestContext.test (node:internal/test_runner/test:409:20)
+      at TestContext.<anonymous> (BOX/src/test/index.test.js:311:11)
+      at async Test.run (node:internal/test_runner/test:1453:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1018:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { Charset: 'UTF-8' },
+    expected: { charset: 'UTF-8' },
+    operator: 'deepEqual',
+    diff: 'simple'
+  }

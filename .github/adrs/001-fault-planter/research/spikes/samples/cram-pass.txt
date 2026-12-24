@@ -1,0 +1,6 @@
+# project: cram d245cca; version: cram d245cca, Python 3.13.6
+# command: PYTHON=python3 PYTHONPATH=$PWD scripts/cram tests/[!i]*.t
+# exit status: 0
+
+..s..ss...
+# Ran 10 tests, 3 skipped, 0 failed.

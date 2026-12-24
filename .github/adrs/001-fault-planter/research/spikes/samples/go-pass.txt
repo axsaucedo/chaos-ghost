@@ -1,0 +1,6 @@
+# project: go-humanize 40bf541; version: go 1.25.1
+# command: go test ./...
+# exit status: 0
+
+ok  	github.com/dustin/go-humanize	3.433s
+ok  	github.com/dustin/go-humanize/english	3.285s
