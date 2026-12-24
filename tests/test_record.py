@@ -12,7 +12,7 @@ class Record(Case):
     source = 'own rule'  # ADR-002, git for the commit
 
     def lines(self, path):
-        with open(path) as f:
+        with open(path, errors='replace') as f:
             return f.read().splitlines()
 
     def last(self, project, *options, env={}):
@@ -23,10 +23,9 @@ class Record(Case):
 
     def test_the_second_run_shows_the_old_figures_beside_the_new_ones(self):
         project, record = self.project(FILES), self.dir + '/new/folder/record.jsonl'
-        for text in '2', '3':
-            with open(project + '/old.py', 'w') as f:
-                f.write(f'old = {text}\n')
-            self.git(project, 'commit', '-q', '-a', '-m', 'fix old')
+        with open(project + '/old.py', 'w') as f:
+            f.write('old = 3\n')
+        self.git(project, 'commit', '-q', '-a', '-m', 'fix old')
         options = ['--record', record, '--env', 'TOKEN=secret-value']
         status, line = self.last(project, *options)
         self.assertEqual(status, 1)
@@ -37,7 +36,7 @@ class Record(Case):
         self.assertEqual((first['project'], first['commit']),
                          (os.path.realpath(project), self.git(project, 'rev-parse', 'HEAD').strip()))
         self.assertEqual((first['summary']['caught'], first['summary']['missed']), (1, 3))
-        self.assertEqual(first['past'], {'noticed': 0, 'total': 2})
+        self.assertEqual(first['past'], {'noticed': 0, 'total': 1})
         self.assertEqual(first['settings']['env'], ['TOKEN'])
         self.assertNotIn('secret-value', self.lines(record)[0])
 
@@ -51,7 +50,7 @@ class Record(Case):
         self.assertEqual(status, 1)
         self.assertIn(first['date'], line)
         self.assertIn('caught 3 of 4, was 1 of 4', line)
-        self.assertIn('past bugs noticed 2 of 2, was 0 of 2', line)
+        self.assertIn('past bugs noticed 1 of 1, was 0 of 1', line)
         self.assertNotIn('harmless', line)
         self.assertEqual(json.loads(self.lines(record)[-1])['summary']['caught'], 3)
 

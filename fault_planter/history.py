@@ -92,6 +92,13 @@ def undo(src, commit, source):
     return files, diff
 
 
+def head(project):
+    try:
+        return git(project, 'rev-parse', '--verify', '-q', 'HEAD').strip()
+    except Stop:
+        return None  # nothing is committed yet
+
+
 def merge_base(project, ref):
     try:
         commit = git(project, 'rev-parse', '--verify', '--end-of-options', ref + '^{commit}').strip()

@@ -1,7 +1,7 @@
 """python3 -m fault_planter PROJECT [options]"""
 import argparse, os, shlex, signal, sys, traceback
 
-from . import faults, history, naming, reporting, running
+from . import faults, history, naming, record, reporting, running
 from .running import Stop
 
 
@@ -33,6 +33,7 @@ def options():
     parser.add_argument('--past', metavar='N', type=whole, default=10, help='at most N past fixes to undo (10)')
     parser.add_argument('--seed', metavar='N', type=int, default=1, help='repeats a sample (1)')
     parser.add_argument('--since', metavar='REF', help='plants only in lines changed since REF, and undoes no past fix')
+    parser.add_argument('--record', metavar='FILE', help=f'where the dated record goes ({record.USUAL})')
     parser.add_argument('--json', action='store_true', help='JSON on standard output')
     parser.add_argument('--no-sandbox', action='store_true', help='runs without containment')
     args = parser.parse_args()
@@ -217,7 +218,9 @@ def main():
     elif sys.platform != 'darwin':
         raise Stop('there is no sandbox on this system. --no-sandbox runs without one, '
                    'and then a planted fault can delete real files')
+    kept = record.place(args.record, project)
     base = history.merge_base(project, args.since) if args.since is not None else None
+    commit = history.head(project)
     before = running.witness(project)
     try:
         box = running.make_box(project, dict(args.env), not args.no_sandbox)
@@ -238,7 +241,17 @@ def main():
     if status == 2:
         raise Stop('no valid fault' + (f", all {len(result['faults'])} do not build" if result['faults'] else
                                        ', and no past fix that can be undone' if args.count == 0 else ''))
-    print(reporting.as_json(result) if args.json else reporting.as_text(result, args.check))
+    new, content = record.entry(project, commit, args, result), record.read(kept)
+    change = record.change(content, new)
+    if args.json:
+        print(reporting.as_json(result))
+        say(change)
+    else:
+        print(reporting.as_text(result, args.check), change, sep='\n\n')
+    try:
+        record.append(kept, content, new)
+    except OSError as error:
+        say(f'the record cannot be written: {error}')
     return status
 
 
