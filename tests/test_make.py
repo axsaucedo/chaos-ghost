@@ -1,7 +1,7 @@
 """The make targets that guard the repository."""
-import os, shutil, subprocess
+import os, shutil, subprocess, sys
 
-from tests.common import ROOT, Case
+from tests.common import ROOT, Case, outside_only
 
 
 class Lint(Case):
@@ -42,3 +42,18 @@ class Count(Case):
             self.git(project, 'commit', '-q', '-m', path)
         output = subprocess.run(['make', '-s', 'count'], cwd=project, capture_output=True, text=True).stdout
         self.assertEqual(output.split(), ['product', '2', 'checks', '3', 'records', '2'])
+
+
+class Inside(Case):
+    source = 'real program'  # sandbox-exec, which refuses a second sandbox with another box
+
+    @outside_only
+    def test_the_suite_runs_in_a_sandbox_and_counts_what_it_skips(self):
+        for name in 'fault_planter', 'tests':
+            shutil.copytree(f'{ROOT}/{name}', f'{self.dir}/{name}')
+        words = [sys.executable, '-m', 'tests', 'faults.Damage']
+        box = ['sandbox-exec', '-D', 'BOX=' + os.path.realpath(self.dir), '-f', ROOT + '/tests/hand.sb']
+        for start, counts in ([], '3 ok, 0 failed, 0 skipped'), (box, '2 ok, 0 failed, 1 skipped'):
+            done = subprocess.run(start + words, cwd=self.dir, capture_output=True, text=True)
+            self.assertIn('3 checks: ' + counts, done.stdout, done.stderr)
+            self.assertEqual(done.returncode, 0)

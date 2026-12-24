@@ -1,7 +1,7 @@
 """Intent 2: the working copy never changes, and nothing leaves the copy."""
 import os, signal, subprocess, time
 
-from tests.common import Case
+from tests.common import Case, outside_only
 
 CLEAN = 'fault-planter: no valid fault'  # every clean run passed, and with --count 0 nothing else can go wrong
 ONE_FAULT = {'step.py': 'STEP = 1\n'}
@@ -53,6 +53,7 @@ class Contained(Case):
         return project, ['--count', '0', '--check', 'python3 hostile.py', '--env', 'PROJECT=' + project,
                          '--env', 'VICTIM=' + victim, '--env', f'OUTSIDER={outsider.pid}']
 
+    @outside_only
     def test_a_check_cannot_reach_out_and_the_project_stays_the_same(self):
         project, options = self.hostile()
         before = self.mtree(project)
@@ -164,6 +165,7 @@ class Copy(Case):
         self.git(bare, 'worktree', 'add', '-q', self.dir + '/bare/side', 'side')
         self.clean(self.dir + '/bare/side', check)
 
+    @outside_only
     def test_a_linked_worktree_cannot_read_the_main_checkout(self):
         main = self.project({'lib/step.py': 'STEP = 1\n', '.gitignore': 'tools\nbox\ntrees\n'})
         for folder in 'tools', 'box':
@@ -213,11 +215,15 @@ class Refused(Case):
         self.assertIn('not the top folder', self.refused(project + '/sub'))
         self.assertIn('fails on the clean project', self.refused(project, '--check', 'echo why; false'))
         self.assertIn(os.path.realpath(project) + ' is', self.refused(project + '/sub'))
-        for words in 'why', '--check gives another command', 'the network is closed except in --setup':
+        for words in 'why', '--check gives another command':
             self.assertIn(words, self.refused(project, '--check', 'echo why; false'))
         self.assertIn('setup fails', self.refused(project, '--setup', 'false', '--check', 'true'))
         self.assertIn('NAME=VALUE', self.refused(project, '--env', 'x'))
         self.assertIn('inside the project', self.tool(project, env={'TMPDIR': project + '/sub'})[2])
+
+    @outside_only
+    def test_a_failing_check_hears_that_the_network_is_closed(self):
+        self.assertIn('the network is closed except in --setup', self.refused(self.project(ONE_FAULT), '--check', 'false'))
 
     def test_a_budget_that_is_no_time_is_refused(self):
         project = self.project(ONE_FAULT)
