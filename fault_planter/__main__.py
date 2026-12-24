@@ -232,7 +232,7 @@ def measure(args, box, base, marks, clock):
             notes.append(f'the budget of {budget.spell(args.budget)} ended the run after {len(done)} of {places} places')
             break
         done.append(timed(fault))
-        say(f"{number} of {len(order)} {done[-1]['outcome']} {fault['file']}:{fault['line']}")
+        say(f"{number} of {len(order)} {done[-1]['outcome']} {fault['file']}:{fault['line']} {fault['id']}")
     undone = any(fix['files'] for fix in past)
     if done or undone:
         for command in args.check:
