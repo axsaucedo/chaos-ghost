@@ -64,9 +64,10 @@ def clean_build(box, command, clock):
     return limit_for(took)
 
 
-# Make before 4.0 opens the name with a backtick. In the sandbox Apple's make first complains about a cache.
-NO_WORK = re.compile(r"(?:g?make(?:\[\d+\])?: (?:error: couldn't create cache file .*"
-                     r"|Nothing to be done for .*|['`].*' is up to date\.)\s*)+")
+# Make before 4.0 opens the name with a backtick. In the sandbox Apple's make first complains about a cache, and a
+# check that passes without a word prints only that.
+NO_WORK = re.compile(r"(?:make: error: couldn't create cache file .*\n)*"
+                     r"(?:g?make(?:\[\d+\])?: (?:Nothing to be done for .*|['`].*' is up to date\.)\s*)+")
 
 
 def clean_check(box, command, known, limit):
