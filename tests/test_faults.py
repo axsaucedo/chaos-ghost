@@ -162,6 +162,13 @@ class Outcomes(Case):
         self.assertEqual(status, 1, err)
         self.assertIn('caught 1 of 2', out)
 
+    def test_a_quiet_make_test_did_run(self):
+        # In the sandbox Apple's make complains about its cache, and that is then the only line there is.
+        project = self.project({'step.py': 'STEP = 1\n', 'Makefile': 'test:\n\t@grep -q 1 step.py\n'})
+        status, out, err = self.tool(project)
+        self.assertEqual(status, 0, err)
+        self.assertIn('caught 2 of 2', out)
+
     def test_nothing_valid_is_2(self):
         project = self.project({'step.py': 'STEP = 1\n'})
         for options, reason in ((['--build', 'grep -q "STEP = 1" step.py'], 'no valid fault'), (['--count', '0'], 'no valid fault'),
