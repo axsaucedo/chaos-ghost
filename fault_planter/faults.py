@@ -33,7 +33,7 @@ OPERATORS = [(re.compile(old), new) for old, new in (
     (r'\bTrue\b', 'False'), (r'\bFalse\b', 'True'), (r'\btrue\b', 'false'), (r'\bfalse\b', 'true'))]
 NUMBER = re.compile(r'(?<![\w.])\d+(?![\w.])')
 TEST = {'test', 'tests', 'testing', 'testdata', 'spec', 'specs', 'fixture', 'fixtures', 'snapshot', 'snapshots', 'conftest'}
-NOT_SOURCE = {'docs', 'examples', 'benchmarks', 'vendor'}
+NOT_SOURCE = {'docs', 'example', 'examples', 'benchmark', 'benchmarks', 'bench', 'perf', 'vendor'}
 
 
 def hidden(path):
@@ -45,7 +45,7 @@ def is_test(path):
 
 
 def is_source(path):
-    return not (is_test(path) or hidden(path) or NOT_SOURCE & set(path.split('/')[:-1]))
+    return not (is_test(path) or hidden(path) or path.endswith('.min.js') or NOT_SOURCE & set(path.split('/')[:-1]))
 
 
 def language(path):
