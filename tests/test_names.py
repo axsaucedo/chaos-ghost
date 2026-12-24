@@ -1,0 +1,137 @@
+"""Intents 4 and 10: which check caught a fault, and checks that are flaky or always fail."""
+import json, os, re
+
+from fault_planter import naming
+from tests.common import ROOT, Case
+
+SAMPLES = ROOT + '/.github/adrs/001-fault-planter/research/spikes/samples/'
+# The totals that each runner prints: passed, failed. None where it does not name the checks that pass.
+TOTALS = {
+    'pytest': (r'(\d+) passed', r'(\d+) (?:failed|error)'),
+    'unittest': (r'^Ran (\d+)', r'(?:failures|errors)=(\d+)'),
+    'cargo': (r'^test result: .* (\d+) passed', r'^test result: .* (\d+) failed'),
+    'cram': (r'^# Ran (\d+)', r'^# Ran .* (\d+) failed'),
+    'node': (r'^[#ℹ] pass (\d+)', r'^[#ℹ] fail (\d+)'),
+}
+NAMES_PASSES = 'verbose', 'named-passes', 'cargo', 'node'
+# node runs the same titles under two parents, and equal names are one check: 98 titles, 89 names.
+NODE_REPEATS = {'node-pass.txt': (9, 0), 'node-fail.txt': (6, 3), 'node-fail-tap.txt': (6, 3)}
+
+
+class Recorded(Case):
+    source = 'recorded'
+    # These look at the parser alone, because the recorded output is the real program's own answer.
+
+    def names(self, sample):
+        with open(SAMPLES + sample) as f:
+            text = f.read()
+        return text, naming.read(text)
+
+    def test_the_names_add_up_to_the_totals_of_the_runner(self):
+        seen = 0
+        for sample in sorted(os.listdir(SAMPLES)):
+            runner = sample.split('-')[0]
+            if runner not in TOTALS or 'broken' in sample:
+                continue
+            with self.subTest(sample=sample):
+                text, names = self.names(sample)
+                passed, failed = (sum(map(int, re.findall(p, text, re.M))) for p in TOTALS[runner])
+                if runner in ('unittest', 'cram'):  # they print how many ran
+                    passed -= failed + sum(map(int, re.findall(r'^# Ran .* (\d+) skipped', text, re.M)))
+                repeats = NODE_REPEATS.get(sample, (0, 0))
+                self.assertEqual(sum(names.values()), failed - repeats[1])
+                if any(word in sample for word in NAMES_PASSES):
+                    self.assertEqual(len(names) - sum(names.values()), passed - repeats[0])
+                seen += 1
+        self.assertEqual(seen, 20)
+
+    def test_go_names_every_test_that_it_says_it_runs(self):
+        for sample in 'go-pass-verbose.txt', 'go-fail-verbose.txt':
+            text, names = self.names(sample)
+            self.assertEqual(set(names), set(re.findall(r'^=== RUN +(\S+)', text, re.M)))
+        for sample in 'go-fail-verbose.txt', 'go-fail.txt', 'go-fail-first.txt':
+            self.assertEqual([name for name, failed in self.names(sample)[1].items() if failed], ['TestOrdinals'])
+
+    def test_no_check_is_named_where_the_runner_names_none(self):
+        for sample in ('pytest-broken', 'cargo-broken', 'cram-broken', 'go-broken', 'make-c-broken', 'make-c-fail',
+                       'make-c-pass', 'go-pass', 'cram-pass', 'pytest-pass', 'unittest-pass'):
+            self.assertEqual(self.names(sample + '.txt')[1], {}, sample)
+
+
+# TAP by hand. solid looks at the fault, shaky fails on the run numbers in FAILS, broken always fails.
+TAP = '''
+n=$(($(cat count 2>/dev/null) + 1)); echo $n >count
+say() { if [ $1 = 0 ]; then echo "ok $2"; else echo "not ok $2"; status=1; fi; }
+status=0
+grep -q STEP step.py; say $? "1 - solid"
+case " $FAILS " in *" $n "*) say 1 "2 - shaky";; *) say 0 "2 - shaky";; esac
+[ -z "$BROKEN" ]; say $? "3 - other"
+exit $status
+'''
+
+
+class Flaky(Case):
+    source = 'real program'  # the shell counts the runs and grep looks at the file
+
+    def shaky(self, fails, *options):
+        project = self.project({'step.py': 'STEP = 1\n', 'tap.sh': TAP})
+        status, out, err = self.tool(project, '--json', '--check', 'sh tap.sh', '--env', 'FAILS=' + fails, *options)
+        self.assertTrue(out, err)
+        result = json.loads(out)
+        return (status, {f['after']: (f['outcome'], f['checks']) for f in result['faults']},
+                {c['name']: (c['state'], c['caught']) for c in result['checks']})
+
+    def test_a_flaky_check_never_gets_a_catch(self):
+        # Runs 1 to 3 are the clean ones. Then: once for one fault, for one fault twice and then again,
+        # in the clean run, and for the first fault twice and in the last clean run.
+        for fails in '4', '4 5 6 8', '2', '4 5 8', '6 7 8':
+            with self.subTest(fails=fails):
+                status, faults, checks = self.shaky(fails)
+                self.assertEqual(faults, {'STEP = 2': ('missed', []), 'pass': ('caught', ['solid'])})
+                self.assertEqual(checks, {'solid': ('steady', 1), 'shaky': ('flaky', 0), 'other': ('steady', 0)})
+                self.assertEqual(status, 1)
+
+    def test_a_check_that_always_fails_is_listed_and_the_others_count(self):
+        status, faults, checks = self.shaky('', '--env', 'BROKEN=1')
+        self.assertEqual(faults, {'STEP = 2': ('missed', []), 'pass': ('caught', ['solid'])})
+        self.assertEqual(checks, {'solid': ('steady', 1), 'shaky': ('steady', 0), 'other': ('failing', 0)})
+        self.assertEqual(status, 1)
+
+    def test_a_failure_without_a_name_must_happen_twice(self):
+        project = self.project({'step.py': 'STEP = 1\n', 'tap.sh': TAP})
+        _, out, _ = self.tool(project, '--json', '--env', 'FAILS=4 6', '--check', 'sh tap.sh >quiet')
+        result = json.loads(out)
+        self.assertEqual({f['after']: (f['outcome'], f['checks'], f['commands']) for f in result['faults']},
+                         {'STEP = 2': ('missed', [], []), 'pass': ('caught', [], ['sh tap.sh >quiet'])})
+        self.assertEqual(result['checks'], [])
+        self.assertIn('no check names found, results are per command', '\n'.join(result['notes']))
+        self.assertIn('failed once and passed the second time', '\n'.join(result['notes']))
+
+
+class Trust(Case):
+    source = 'own rule'  # ADR-001: a catch is confirmed until the check has three
+
+    def test_a_check_is_trusted_after_three_confirmed_catches(self):
+        project = self.project({'step.py': 'A = 1\nB = 1\nC = 1\n', 'same': 'A = 1\nB = 1\nC = 1\n'})
+        log = self.dir + '/log'
+        status, _, _ = self.tool(project, '--no-sandbox', '--env', 'LOG=' + log, '--count', '5', '--check',
+                                 'echo run >>"$LOG"; cmp -s step.py same && echo "ok 1 - same" || { echo "not ok 1 - same"; false; }')
+        self.assertEqual(status, 0)
+        with open(log) as f:
+            self.assertEqual(len(f.readlines()), 3 + 3 * 2 + 2 + 1)
+
+
+class Report(Case):
+    source = 'own rule'  # ADR-002: the order of the report
+
+    def test_flaky_and_failing_first_and_the_idle_checks_last(self):
+        project = self.project({'step.py': 'STEP = 1\n', 'tap.sh': TAP})
+        status, text, _ = self.tool(project, '--check', 'sh tap.sh', '--env', 'FAILS=2', '--env', 'BROKEN=1')
+        self.assertEqual(status, 1)
+        self.assertEqual(text.splitlines()[:4], ['flaky check: shaky', 'failing check: other', '', 'caught 1 of 2'])
+        self.assertIn('\n  caught 1: solid\n', text)
+        self.assertIn('a runner that stops early hides catches', text)
+        self.assertNotIn('no check names found', text)
+        _, text, _ = self.tool(project, '--check', 'sh tap.sh', '--env', 'FAILS=')
+        places = [text.index(line) for line in ('caught 1: solid', 'caught 0 in this sample: other', 'notes:')]
+        self.assertEqual(places, sorted(places))
