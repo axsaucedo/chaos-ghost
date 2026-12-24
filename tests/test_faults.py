@@ -210,6 +210,8 @@ class Rules(Case):
         self.assertNotEqual(self.planted(project, '--count', '3', '--seed', '2')['faults'], whole[:3])
         self.assertEqual([{f['file'] for f in whole[n:n + 2]} for n in (0, 2)], [{'a.py', 'b.py'}] * 2)
         ids = {f['id'] for f in whole}
+        progress = self.tool(project, '--check', 'true', '--count', '1')[2]
+        self.assertIn(f"missed {whole[0]['file']}:{whole[0]['line']} {whole[0]['id']}\n", progress)
         self.assertEqual(len(ids), 6)
         self.assertFalse(any(' ' in i for i in ids))
         with open(project + '/a.py', 'w') as f:
