@@ -56,7 +56,7 @@ class Record(Case):
 
         # Other settings are not compared. With --json the line goes to standard error.
         count = len(self.lines(record))
-        status, out, err = self.tool(project, '--check', CHECK, '--build', 'true', '--json', '--count', '2', *options)
+        status, out, err = self.tool(project, '--check', CHECK, '--build', 'true', '--json', '--count', '1', *options)
         self.assertEqual(json.loads(out)['summary']['exit'], status)
         self.assertRegex(err, 'no earlier record.*\n$')
         self.assertEqual(len(self.lines(record)), count + 1)

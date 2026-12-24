@@ -65,14 +65,13 @@ class Harmless(Case):
 
     def test_with_since_only_a_mark_from_before_the_branch_counts(self):
         with open(self.path + '/more.py', 'w') as f:
-            f.write('MORE = 1\n')
+            f.write('MORE = 1\nLAST = 1\n')
         ids = {name: number for name, (_, number) in self.run_json()[1].items()}
         os.remove(self.path + '/more.py')
         self.mark(f"{ids['MORE = 2']} agreed before\n{ids['STEP = 2']} in a file that stays the same\n")
         self.git(self.path, 'checkout', '-q', '-b', 'side')
         with open(self.path + '/more.py', 'w') as f:
             f.write('MORE = 1\nLAST = 1\n')
-        ids |= {name: number for name, (_, number) in self.run_json()[1].items()}
         status, faults, result, notes = self.run_json('--since', 'main')
         self.assertEqual({name: word for name, (word, _) in faults.items() if word == 'harmless'}, {'MORE = 2': 'harmless'})
         self.assertEqual(len(result['faults']), 4)

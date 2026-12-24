@@ -30,7 +30,8 @@ class Budget(Case):
         self.assertGreater(took, 30 - SLACK)
         reached = len([line for _, line in lines if ' missed ' in line])
         self.assertGreater(reached, 1)
-        self.assertIn(f'\nplanted {reached} of 240 places, seed 1\nthe budget of 30s ended the run after {reached} of 240 places\n', out)
+        self.assertIn(f'\nplanted {reached} of 240 places, seed 1\n'
+                      f'the budget of 30s ended the run after {reached} of 240 places\n', out)
 
     def test_past_fixes_get_a_quarter_or_all_with_count_0(self):
         project = self.many()
@@ -39,11 +40,11 @@ class Budget(Case):
                 f.write('x = 1\n')
             self.git(project, 'add', '-A')
             self.git(project, 'commit', '-q', '-m', f'fix {number}')
-        for options, least, most in ([], 1, 40 / 4), (['--count', '0'], 40 / 4, 40):
-            status, out, lines, took = self.timed(project, '--json', '--check', 'sleep 1', '--build', 'true', '--budget', '40s',
+        for options, least, most in ([], 1, 30 / 4), (['--count', '0'], 30 / 4, 30):
+            status, out, lines, took = self.timed(project, '--json', '--check', 'sleep 1', '--build', 'true', '--budget', '30s',
                                                   '--past', '100', *options)
             result = json.loads(out)
-            self.assertLess(took, 40 + SLACK)
+            self.assertLess(took, 30 + SLACK)
             clean = max(at for at, line in lines if line.startswith('clean run 3'))
             past = [at for at, line in lines if line.startswith('past fix')]
             self.assertEqual(len(past), len(result['past']))

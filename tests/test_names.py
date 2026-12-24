@@ -163,9 +163,9 @@ class NamesOnlyFailures(Case):
         project = self.project({'go.mod': 'module step\n', 'step.go': 'package step\n\nvar step = 1\n', 'step_test.go':
                                 'package step\n\nimport "testing"\n\nfunc TestIdle(t *testing.T) {}\n\n'
                                 'func TestStep(t *testing.T) {\n\tif step != 1 {\n\t\tt.Fatal(step)\n\t}\n}\n'})
-        for flags, names, said in ('-p=2', {'TestStep'}, True), ('-p=2 -v', {'TestStep', 'TestIdle'}, False):
-            _, out, err = self.tool(project, '--json', '--check', 'go test ./...', '--env', 'GOFLAGS=' + flags,
-                                    '--env', 'GOMAXPROCS=2')
+        for flags, names, said in ('-vet=off', {'TestStep'}, True), ('-vet=off -v', {'TestStep', 'TestIdle'}, False):
+            _, out, err = self.tool(project, '--json', '--check', 'go test ./...', '--env', 'GOFLAGS=-p=2 ' + flags,
+                                    '--env', 'GOMAXPROCS=2', '--env', 'CGO_ENABLED=0')
             self.assertTrue(out, err)
             result = json.loads(out)
             self.assertEqual({check['name'] for check in result['checks']}, names)
