@@ -89,6 +89,15 @@ class Past(History):
         self.assertEqual([fix['subject'] for fix in json.loads(out)['past']], ['fix the value'])
         self.assertNotIn('Warning', err)
 
+    def test_a_note_asks_whether_the_command_can_fail(self):
+        project = self.project({'label.py': 'label = 1\n'})
+        self.commit(project, 'fix the label', {'label.py': 'label = 2\n'})
+        # The second command notices the past bug and no planted fault.
+        for check, said in ('true', True), ('! grep -q "label = 1" label.py', False):
+            _, out, err = self.tool(project, '--check', check)
+            self.assertIn('caught 0 of 2', out, err)
+            self.assertEqual('whether the command can fail' in out, said)
+
     def test_rust_tests_in_the_source_file_stay_as_they_are(self):
         new = 'fn f() -> i32 {\n    2\n}\n\n#[cfg(test)]\nmod checks {\n    // wants 2\n\n\n\n\n    // old\n}\n'
         project = self.project({'lib.rs': new.replace('2', '1')})
