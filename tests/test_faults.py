@@ -149,6 +149,19 @@ class Outcomes(Case):
         self.assertEqual(found, {'STEP = 2': ('caught', ['grep -q 1 step.py']), 'pass': ('invalid', [])})
         self.assertEqual(status, 0)
 
+    def test_make_that_has_nothing_to_do_ran_no_check(self):
+        for files in {'test/x': ''}, {'Makefile': 'test:\n\ttrue\n', 'test': ''}:
+            shutil.rmtree(self.dir + '/project', ignore_errors=True)
+            status, out, err = self.tool(self.project({'step.py': 'STEP = 1\n'} | files))
+            self.assertEqual((status, out), (2, ''))
+            self.assertIn('--check', err)
+        # A stamp is another matter: make runs the check again as soon as a fault is newer.
+        project = self.project({'step.py': 'STEP = 1\n', 'Makefile': 'test: stamp\n'
+                                'stamp: step.py\n\tgrep STEP step.py\n\ttouch stamp\n'}, 'stamped')
+        status, out, err = self.tool(project)
+        self.assertEqual(status, 1, err)
+        self.assertIn('caught 1 of 2', out)
+
     def test_nothing_valid_is_2(self):
         project = self.project({'step.py': 'STEP = 1\n'})
         for options, reason in ((['--build', 'grep -q "STEP = 1" step.py'], 'no valid fault'), (['--count', '0'], 'no valid fault'),
@@ -175,7 +188,8 @@ class Rules(Case):
             'd.ts': 'const x = a === 1;\n',
             'e.rs': "fn f<'a>(x: &'a i32) -> bool { // 8 + 8\n    *x > 1\n}\n#[cfg(test)]\nmod checks { fn g() { 9 + 9; } }\n",
             'test_a.py': 'x = 1\n', 'tests/a.py': 'x = 1\n', 'docs/a.py': 'x = 1\n', '.tools/a.py': 'x = 1\n',
-            'vendor/a.go': 'var x = 1\n', 'run.sh': 'x=1\n'})
+            'example/a.py': 'x = 1\n', 'benchmark/a.py': 'x = 1\n', 'bench/a.py': 'x = 1\n', 'lib/perf/a.py': 'x = 1\n',
+            'd.js': "'use strict';\n", 'd.min.js': 'x = 1\n', 'vendor/a.go': 'var x = 1\n', 'run.sh': 'x=1\n'})
         with open(project + '/latin.py', 'wb') as f:
             f.write(b'x = "\xe9"\n')
         result = self.planted(project)
@@ -196,6 +210,8 @@ class Rules(Case):
         self.assertNotEqual(self.planted(project, '--count', '3', '--seed', '2')['faults'], whole[:3])
         self.assertEqual([{f['file'] for f in whole[n:n + 2]} for n in (0, 2)], [{'a.py', 'b.py'}] * 2)
         ids = {f['id'] for f in whole}
+        progress = self.tool(project, '--check', 'true', '--count', '1')[2]
+        self.assertIn(f"missed {whole[0]['file']}:{whole[0]['line']} {whole[0]['id']}\n", progress)
         self.assertEqual(len(ids), 6)
         self.assertFalse(any(' ' in i for i in ids))
         with open(project + '/a.py', 'w') as f:

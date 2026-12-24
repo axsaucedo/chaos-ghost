@@ -1,5 +1,5 @@
 """The report, as text and as JSON."""
-import collections, json
+import collections, json, os
 
 FIELDS = 'id', 'file', 'line', 'before', 'after', 'outcome', 'checks', 'commands'
 PAST = 'commit', 'subject', 'changed_test', 'outcome', 'checks', 'commands', 'diff'
@@ -17,6 +17,21 @@ def as_json(result):
     faults = [{name: fault[name] for name in FIELDS} for fault in result['faults']]
     past = [{name: fix[name] for name in PAST} for fix in result['past']]
     return json.dumps(result | {'faults': faults, 'past': past}, indent=1)
+
+
+def short(line, others):
+    """A line that is too long, cut to the part around its first difference from the most similar of the others."""
+    if len(line) <= 200:
+        return line
+    start = max(0, max((len(os.path.commonprefix([line, other])) for other in others), default=0) - 90)
+    return '...' * (start > 0) + line[start:start + 190] + '...' * (start + 190 < len(line))
+
+
+def short_diff(diff):
+    lines = diff.strip().split('\n')
+    sides = {sign: [line[1:] for line in lines if line[:1] == sign] for sign in '+-'}
+    shown = [line[:1] + short(line[1:], sides.get({'+': '-', '-': '+'}.get(line[:1]), ())) for line in lines[:40]]
+    return shown + ([f'... {len(lines) - 40} more lines, --json has all'] if len(lines) > 40 else [])
 
 
 def past_lines(past, notes):
@@ -50,17 +65,19 @@ def as_text(result, commands):
         for fault in faults:
             if fault['outcome'] == outcome:
                 lines += ['', f"{title} {fault['file']}:{fault['line']} {fault['id']}",
-                          f"  - {fault['before']}", f"  + {fault['after']}"]
+                          '  - ' + short(fault['before'], [fault['after']]), '  + ' + short(fault['after'], [fault['before']])]
     for outcome, title in ('missed', 'not noticed'), ('timeout', 'past fix timed out'):
         for fix in result['past']:
             if fix['outcome'] == outcome:
                 lines += ['', f"{title} {fix['commit'][:10]} {fix['subject']}",
-                          *('  ' + line for line in fix['diff'].strip().split('\n'))]
+                          *('  ' + line for line in short_diff(fix['diff']))]
     caught = {command: sum(command in fault['commands'] for fault in faults) for command in commands}
     lines += ['', 'commands:']
     lines += [f'  caught {n}: {command}' for command, n in sorted(caught.items(), key=lambda item: -item[1])]
     steady = sorted((check for check in checks if check['state'] == 'steady'), key=lambda check: -check['caught'])
     lines += ['', 'checks:'] if steady else []
-    lines += [f"  caught {check['caught']}{'' if check['caught'] else ' in this sample'}: {named(check)}"
-              for check in steady]
+    for found, title in (True, 'a fault'), (False, 'none'):
+        some = [check for check in steady if bool(check['caught']) == found]
+        lines += [f"  caught {check['caught']}{'' if found else ' in this sample'}: {named(check)}" for check in some[:20]]
+        lines += [f'  and {len(some) - 20} more that caught {title}, --json has all'] if len(some) > 20 else []
     return '\n'.join(lines + ['', 'notes:'] + ['  ' + note for note in result['notes'] if note not in lines])

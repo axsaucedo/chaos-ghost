@@ -1,0 +1,8 @@
+# Learnings: fixes after the trial
+
+- 2026-12-24. Finding 1. In the sandbox Apple's make first prints that it cannot create a cache file, so "nothing but make's own lines" has to include that line. Only the first clean run decides: with a stamp file the later ones rightly have nothing to do. A project whose stamp file is already up to date in the working copy also stops with status 2, and needs `--check 'make -B test'` or the like.
+- 2026-12-24. Finding 2. For a failed subtest pytest 9.1.1 can print that the test around it PASSED. A name seen passing and failing counts as failing, so the name of the test is enough.
+- 2026-12-24. Finding 3. Three quotes do not make a docstring, so a pattern would also drop fixes in SQL or templates. Python's own parser tells them apart. Sources that this Python cannot read are compared without this step.
+- 2026-12-24. Finding 7. The window was larger than the removal alone: a second Ctrl-C also broke into the ending of the processes, and then those could stay. The first check for it failed only by its exit status, because a small copy is gone between two signals. With 5,000 files the old code leaves the copy behind every time it was tried.
+- 2026-12-24. TAP. The simple pattern reads two rare lines differently from the specification: `# note # todo` is now a todo, and an escaped backslash before the directive makes it plain text. Both points left the check.
+- 2026-12-24. Speed. ADR-001 says that every write waits for the next whole second. The code now waits only when a command has run since the last write, which is the same promise: no file that a command made is as new as a file written after it. About one second less for each fault. The sentence in the ADR is not changed.

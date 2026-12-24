@@ -1,5 +1,5 @@
 """python3 -m fault_planter PROJECT [options]"""
-import argparse, os, shlex, signal, sys, time, traceback
+import argparse, os, re, shlex, signal, sys, time, traceback
 
 from . import budget, faults, history, naming, record, reporting, running
 from .running import Stop
@@ -64,6 +64,11 @@ def clean_build(box, command, clock):
     return limit_for(took)
 
 
+# Make before 4.0 opens the name with a backtick. In the sandbox Apple's make first complains about a cache.
+NO_WORK = re.compile(r"(?:g?make(?:\[\d+\])?: (?:error: couldn't create cache file .*"
+                     r"|Nothing to be done for .*|['`].*' is up to date\.)\s*)+")
+
+
 def clean_check(box, command, known, limit):
     """A named check may fail on the clean project. A failure without a name leaves nothing to compare with."""
     code, took, output = running.run(box, command, limit)
@@ -71,7 +76,12 @@ def clean_check(box, command, known, limit):
         return None, took
     names = {} if code is None else naming.read(output)
     if code != 0 and not any(names.values()):
-        raise Stop(f'the check fails on the clean project, and names no check that fails: {command}\n{tail(output)}')
+        closed = ', and the network is closed except in --setup' if box['sandbox'] else ''
+        raise Stop(f'the check fails on the clean project, and names no check that fails: {command}\n{tail(output)}\n'
+                   f'--check gives another command{closed}')
+    # Only the first run tells. After it a stamp file can be up to date until a fault is newer.
+    if code == 0 and not known['runs'][command] and NO_WORK.fullmatch(output.strip()):
+        raise Stop(f'no check ran, --check gives another command: {command}\n{tail(output)}')
     naming.learn_clean(known, command, names)
     return code, took
 
@@ -225,7 +235,7 @@ def measure(args, box, base, marks, clock):
             notes.append(f'the budget of {budget.spell(args.budget)} ended the run after {len(done)} of {places} places')
             break
         done.append(timed(fault))
-        say(f"{number} of {len(order)} {done[-1]['outcome']} {fault['file']}:{fault['line']}")
+        say(f"{number} of {len(order)} {done[-1]['outcome']} {fault['file']}:{fault['line']} {fault['id']}")
     undone = any(fix['files'] for fix in past)
     if done or undone:
         for command in args.check:
@@ -242,6 +252,11 @@ def measure(args, box, base, marks, clock):
               'flag names them, for example --env GOFLAGS=-v or --env PYTEST_ADDOPTS=-v' for command in args.check
               if command not in known['names_passes'] and any(
                   check['command'] == command and (command, check['name']) not in known['failed'] for check in checks)]
+    if not any(fault['outcome'] == 'caught' for fault in done + past):
+        notes.append('nothing was caught at all: break the code by hand to see whether the command can fail')
+    if any(check['state'] != 'steady' for check in checks):
+        notes.append('a failure that the runner does not name cannot be told from a check that is flaky or always fails, '
+                     'and may count as missed')
     if checks:
         notes.append('a runner that stops early hides catches, so a check that caught none here may still notice a fault')
     notes += [f'{what} failed once and passed the second time, with no check named' for what in
@@ -264,14 +279,20 @@ def measure(args, box, base, marks, clock):
     return {'summary': summary, 'faults': done, 'past': past, 'checks': checks, 'notes': notes}
 
 
+def tell(changed):
+    if changed:
+        say('\n  '.join(['the project changed during the run, by a command or by somebody else:', *changed]))
+
+
 def main():
     args = options()
     clock = budget.start(args.budget)
     project = os.path.realpath(args.project)
     if not os.path.isdir(project):
         raise Stop(f'{args.project} is not a folder')
-    if os.path.realpath(running.git(project, 'rev-parse', '--show-toplevel').removesuffix('\n')) != project:
-        raise Stop(f'{args.project} is not the top folder of a git repository')
+    top = os.path.realpath(running.git(project, 'rev-parse', '--show-toplevel').removesuffix('\n'))
+    if top != project:
+        raise Stop(f'{args.project} is not the top folder of a git repository, {top} is')
     if args.no_sandbox:
         say('WARNING: no sandbox. A planted fault can delete or change real files.')
     elif sys.platform != 'darwin':
@@ -282,7 +303,7 @@ def main():
     commit = history.head(project)
     marks, marked = history.harmless(project, base)
     start = time.monotonic()
-    before = running.witness(project)
+    before, result = running.witness(project), None
     clock['end'] -= time.monotonic() - start  # the same walk comes again at the end
     try:
         box = running.make_box(project, dict(args.env), not args.no_sandbox)
@@ -293,42 +314,45 @@ def main():
     finally:
         after = running.witness(project)
         changed = sorted(p for p in before.keys() | after.keys() if before.get(p) != after.get(p))
-        if changed:
-            say('the project changed during the run, by a command or by somebody else:')
-            for path in changed:
-                say('  ' + path)
-    if changed:
-        raise Stop('the project changed during the run')
+        if not result:
+            tell(changed)
     result['notes'] += marked
     count, planted = result['summary'], len(result['faults']) - result['summary']['harmless']
-    status = count['exit']
-    if status == 2:
+    if count['exit'] == 2:
+        tell(changed)
         raise Stop('no valid fault' + (
             f', all {planted} do not build' if planted else
             ', and no past fix that can be undone' if args.count == 0 or not count['places'] else
             f", all {count['places']} are marked as harmless" if count['harmless'] == count['places'] else
             ', the budget ended the run before the first one'))
+    if changed:
+        count['exit'] = 2
     new, content = record.entry(project, commit, args, result), record.read(kept)
     change = record.change(content, new)
     if args.json:
-        print(reporting.as_json(result))
+        print(reporting.as_json(result), flush=True)
         say(change)
     else:
-        print(reporting.as_text(result, args.check), change, sep='\n\n')
+        print(reporting.as_text(result, args.check), change, sep='\n\n', flush=True)
+    if changed:
+        # The faults ran in the copy, so the report holds.
+        tell(changed)
+        return 2
     try:
         record.append(kept, content, new)
     except OSError as error:
         say(f'the record cannot be written: {error}')
-    return status
+    return count['exit']
 
 
 def interrupt(*_):
+    running.ignore_signals()  # a second one must not stop the clean-up
     raise KeyboardInterrupt
 
 
 if __name__ == '__main__':
-    signal.signal(signal.SIGTERM, interrupt)
-    signal.signal(signal.SIGHUP, interrupt)
+    for number in signal.SIGINT, signal.SIGTERM, signal.SIGHUP:
+        signal.signal(number, interrupt)
     try:
         status = main()
     except Stop as stop:

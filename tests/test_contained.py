@@ -77,6 +77,16 @@ class Contained(Case):
         self.assertEqual((status, out), (2, ''))
         self.assertIn(os.path.realpath(project) + '/step.py\n', err)
 
+    def test_a_change_to_the_project_does_not_lose_the_report(self):
+        project, record = self.project(ONE_FAULT), self.dir + '/record'
+        for options, shown in ([], 'caught 0 of 2'), (['--json'], '"exit": 2'):
+            status, out, err = self.tool(project, '--no-sandbox', '--env', 'PROJECT=' + project, '--record', record,
+                                         '--check', 'touch "$PROJECT/step.py"', *options)
+            self.assertEqual(status, 2)
+            self.assertIn(shown, out)
+            self.assertIn(os.path.realpath(project) + '/step.py\n', err)
+        self.assertFalse(os.path.exists(record))
+
     def test_processes_that_leave_the_group_are_ended(self):
         name = f'{600 + os.getpid() / 1e6:.6f}'
         project = self.project(ONE_FAULT | {
@@ -98,6 +108,21 @@ class Contained(Case):
             self.assertEqual(process.returncode, 2)
             self.assertEqual(os.listdir(self.boxes), [])
             self.assertEqual(subprocess.run(find, capture_output=True, text=True).stdout, '')
+
+
+    def test_a_second_interrupt_does_not_stop_the_clean_up(self):
+        name = f'{500 + os.getpid() / 1e6:.6f}'
+        # So many files that the removal takes longer than the time between two signals.
+        process = self.start(self.project(ONE_FAULT), '--check', 'touch $(seq 5000); sleep ' + name)
+        find = ['pgrep', '-f', '^sleep ' + name]
+        while subprocess.run(find, capture_output=True).returncode and process.poll() is None:
+            time.sleep(0.2)
+        while process.poll() is None:
+            process.send_signal(signal.SIGINT)
+            time.sleep(0.01)
+        process.communicate()
+        self.assertEqual((process.returncode, os.listdir(self.boxes)), (2, []))
+        self.assertEqual(subprocess.run(find, capture_output=True, text=True).stdout, '')
 
 
 class Copy(Case):
@@ -187,7 +212,9 @@ class Refused(Case):
         self.assertIn('is not a folder', self.refused(self.dir + '/none'))
         self.assertIn('not the top folder', self.refused(project + '/sub'))
         self.assertIn('fails on the clean project', self.refused(project, '--check', 'echo why; false'))
-        self.assertIn('why', self.refused(project, '--check', 'echo why; false'))
+        self.assertIn(os.path.realpath(project) + ' is', self.refused(project + '/sub'))
+        for words in 'why', '--check gives another command', 'the network is closed except in --setup':
+            self.assertIn(words, self.refused(project, '--check', 'echo why; false'))
         self.assertIn('setup fails', self.refused(project, '--setup', 'false', '--check', 'true'))
         self.assertIn('NAME=VALUE', self.refused(project, '--env', 'x'))
         self.assertIn('inside the project', self.tool(project, env={'TMPDIR': project + '/sub'})[2])

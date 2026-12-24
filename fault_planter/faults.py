@@ -21,7 +21,7 @@ LANGUAGES = {
     'Rust': ('.rs', RUST_TEXT, '', r'(?:use|mod|pub|fn|struct|enum|impl|extern|let|const|static|type)\b|#', ';',
              'cargo test --no-run'),
     'JavaScript': ('.js .mjs .cjs .jsx .ts .tsx .mts .cts', C_TEXT, '', r'(?:function|class|if|else|for|while|do|switch|'
-                   r'case|default|try|catch|finally|import|export|const|let|var|type|interface)\b|@', '', None),
+                   r'case|default|try|catch|finally|import|export|const|let|var|type|interface)\b|@|["\']use strict', '', None),
     # Two words in a row are a declaration. A removed return leaves a value that differs from run to run.
     'C': ('.c .h', C_TEXT, '', r'return\b|#|[A-Za-z_]\w*[\s*]+[A-Za-z_]', ';', 'make all'),
 }
@@ -33,7 +33,7 @@ OPERATORS = [(re.compile(old), new) for old, new in (
     (r'\bTrue\b', 'False'), (r'\bFalse\b', 'True'), (r'\btrue\b', 'false'), (r'\bfalse\b', 'true'))]
 NUMBER = re.compile(r'(?<![\w.])\d+(?![\w.])')
 TEST = {'test', 'tests', 'testing', 'testdata', 'spec', 'specs', 'fixture', 'fixtures', 'snapshot', 'snapshots', 'conftest'}
-NOT_SOURCE = {'docs', 'examples', 'benchmarks', 'vendor'}
+NOT_SOURCE = {'docs', 'example', 'examples', 'benchmark', 'benchmarks', 'bench', 'perf', 'vendor'}
 
 
 def hidden(path):
@@ -45,7 +45,7 @@ def is_test(path):
 
 
 def is_source(path):
-    return not (is_test(path) or hidden(path) or NOT_SOURCE & set(path.split('/')[:-1]))
+    return not (is_test(path) or hidden(path) or path.endswith('.min.js') or NOT_SOURCE & set(path.split('/')[:-1]))
 
 
 def language(path):

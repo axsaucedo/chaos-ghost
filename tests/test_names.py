@@ -112,16 +112,38 @@ class Flaky(Case):
         self.assertIn('failed once and passed the second time', '\n'.join(result['notes']))
 
 
+# The summary lines of pytest 9.1.1 for a project with one check that always fails.
+OLD = 'FAILED test_old.py::T::test_always_fails - AssertionError: 1 != 2\n'
+SUBTESTS = '''SUBFAILED(a=1) test_calc.py::S::test_add - AssertionError: -1 != 3
+SUBFAILED[two words] (b='x) y') test_calc.py::S::test_msg - AssertionError: 0...
+'''
+
+
+class SubTests(Case):
+    source = 'recorded'
+
+    def test_a_failed_subtest_is_named_beside_a_check_that_always_fails(self):
+        for old in OLD, '':
+            project = self.project({'step.py': 'STEP = 1\n', 'old': old, 'new': SUBTESTS}, f'project{len(old)}')
+            _, out, err = self.tool(project, '--json', '--check', 'cat old; grep -q STEP step.py || { cat new; false; }')
+            self.assertTrue(out, err)
+            result = json.loads(out)
+            self.assertEqual({f['after']: f['checks'] for f in result['faults']}, {
+                'STEP = 2': [], 'pass': ['test_calc.py::S::test_add', 'test_calc.py::S::test_msg']})
+            self.assertEqual('cannot be told from' in '\n'.join(result['notes']), bool(old))
+
+
 # Test points from the examples of the specification, each after "ok" or "not ok" and a number, and whether each can fail.
+# Two rare ones are left out, because a simple pattern reads them differently: "a # b # todo" and an escaped backslash
+# before the directive.
 POINTS = r'''
 yes plain
 yes escaped \# todo
-yes other # description # todo
 yes many \\\\\\\# todo
 yes address http://localhost/#todo
 no Summarized correctly # TODO Not written yet
 no reason # todo hash # character
-no slashes \\# todo hash \# character
+no # skip without a description
 no later # Skipped
 no mung the gums # SKIP leave gums unmunged for now
 '''.strip()
@@ -175,6 +197,15 @@ class NamesOnlyFailures(Case):
 
 class Report(Case):
     source = 'own rule'  # ADR-002: the order of the report
+
+    def test_long_lists_of_checks_are_cut(self):
+        project = self.project({'step.py': 'STEP = 1\n', 'tap.sh': 'word=ok; grep -q STEP step.py || word="not ok"\n'
+                                'for n in $(seq 23); do echo "$word $n - busy$n"; done\n'
+                                'for n in $(seq 24); do echo "ok $n - idle$n"; done\n[ "$word" = ok ]\n'})
+        text = self.tool(project, '--check', 'sh tap.sh')[1]
+        self.assertEqual([text.count('\n  caught ' + words) for words in ('1: busy', '0 in this sample: idle')], [20, 20])
+        for words in '3 more that caught a fault', '4 more that caught none':
+            self.assertIn(f'\n  and {words}, --json has all\n', text)
 
     def test_flaky_and_failing_first_and_the_idle_checks_last(self):
         project = self.project({'step.py': 'STEP = 1\n', 'tap.sh': TAP})

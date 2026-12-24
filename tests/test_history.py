@@ -78,6 +78,40 @@ class Past(History):
             shown = f"not noticed {past['commit'][:10]} {past['subject']}\n  " + past['diff'].strip().replace('\n', '\n  ')
             self.assertEqual(shown in text, number < 3 and past['outcome'] == 'missed')
 
+    def test_a_change_of_docstrings_is_no_fix(self):
+        code = ('# top\n"""http://x"""\n\n\nclass C:\n    \'\'\'http://y \\d\'\'\'\n\n'
+                '    def f(self):\n        "http://z"\n        return """http"""\n')
+        project = self.project({'a.py': code, 'old.py': 'print "old"  # one\n'})
+        self.commit(project, 'fix the links', {'a.py': code.replace('http:', 'https:')})
+        self.commit(project, 'fix the remark', {'old.py': 'print "old"  # two\n'})
+        self.commit(project, 'fix the value', {'a.py': code.replace('http', 'https')})
+        _, out, err = self.tool(project, '--json', '--count', '0', '--check', 'true')
+        self.assertEqual([fix['subject'] for fix in json.loads(out)['past']], ['fix the value'])
+        self.assertNotIn('Warning', err)
+
+    def test_a_note_asks_whether_the_command_can_fail(self):
+        project = self.project({'label.py': 'label = 1\n'})
+        self.commit(project, 'fix the label', {'label.py': 'label = 2\n'})
+        # The second command notices the past bug and no planted fault.
+        for check, said in ('true', True), ('! grep -q "label = 1" label.py', False):
+            _, out, err = self.tool(project, '--check', check)
+            self.assertIn('caught 0 of 2', out, err)
+            self.assertEqual('whether the command can fail' in out, said)
+
+    def test_long_lines_and_diffs_are_cut_in_the_text(self):
+        wide = 'x = "' + 'a' * 300 + '" + 1 + "' + 'b' * 300 + '"\n'
+        project = self.project({'w.py': wide, 'many.py': 'y = 1\n' * 50})
+        self.commit(project, 'fix the wide line', {'w.py': wide.replace('1', '7')})
+        self.commit(project, 'fix many lines', {'many.py': 'y = 2\n' * 50})
+        lines = self.tool(project, '--check', 'true', '--count', '8')[1].split('\n')
+        self.assertLess(max(map(len, lines)), 210)
+        shown = [line[:4] + line[line.index('a" ') + 3:line.index(' "b')] for line in lines if 'a" ' in line and ' "b' in line]
+        # Three changes are planted beside the removed line, and the last pair is from the diff.
+        self.assertEqual(sorted(shown[:6]), sorted(['  - + 7 +'] * 3 + ['  + - 7 +', '  + + 7 -', '  + + 8 +']))
+        self.assertEqual(shown[6:], ['  -.+ 7 +', '  +.+ 1 +'])
+        # The diff has 4 lines at its head, 1 for the place, and 50 on each side.
+        self.assertIn('  ... 65 more lines, --json has all', lines)
+
     def test_rust_tests_in_the_source_file_stay_as_they_are(self):
         new = 'fn f() -> i32 {\n    2\n}\n\n#[cfg(test)]\nmod checks {\n    // wants 2\n\n\n\n\n    // old\n}\n'
         project = self.project({'lib.rs': new.replace('2', '1')})

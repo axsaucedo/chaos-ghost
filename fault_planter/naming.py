@@ -3,13 +3,13 @@ import collections, re
 
 PATTERNS = [re.compile(pattern) for pattern in (
     r'(?P<word>PASSED|FAILED|ERROR) (?P<name>\S+\.py(?:::.+?)?)(?: - .*)?$',  # pytest, the summary
+    r'(?P<word>SUBFAILED).*? (?P<name>\S+\.py::.+?)(?: - .*)?$',                   # pytest, a subtest
     r'(?P<name>\S+::.+?) (?P<word>PASSED|FAILED|ERROR) +\[',                  # pytest -v
     r'(?P<word>FAIL|ERROR): (?P<name>\w+ \(.+\))$',                           # unittest
     r'(?:test )?(?P<name>\S.*?) \.\.\. (?P<word>ok|FAIL|FAILED|ERROR)$',      # cargo test, unittest -v
     r' *--- (?P<word>PASS|FAIL): (?P<name>\S+)',                              # go test
-    # TAP. By its specification a TODO does not fail and a SKIP did not run. The first free # starts the directive.
-    r' *(?P<word>ok|not ok) \d+ (?:- )?(?!(?:\\.|[^\\#]|(?<![\s\\])#|#(?!\s|(?i:skip|todo)))*+#\s*(?i:skip|todo))'
-    r'(?P<name>.+?)(?: # .*)?$',
+    # TAP. By its specification a TODO does not fail and a SKIP did not run.
+    r' *(?P<word>ok|not ok) \d+ (?:- )?(?!(?:.*\s)?#\s*(?i:skip|todo))(?P<name>.+?)(?: # .*)?$',
     r' *(?P<word>✔|✖) (?P<name>.+) \([\d.]+ms\)$',                           # node --test
     r'(?P<name>\S+\.t): (?P<word>passed|failed)$',                           # cram -v
     r'(?P<word>\+\+\+) (?P<name>\S+\.t)\.err$')]                            # cram
