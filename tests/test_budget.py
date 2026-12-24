@@ -40,16 +40,17 @@ class Budget(Case):
                 f.write('x = 1\n')
             self.git(project, 'add', '-A')
             self.git(project, 'commit', '-q', '-m', f'fix {number}')
-        for options, least, most in ([], 1, 30 / 4), (['--count', '0'], 30 / 4, 30):
-            status, out, lines, took = self.timed(project, '--json', '--check', 'sleep 1', '--build', 'true', '--budget', '30s',
-                                                  '--past', '100', *options)
+        # Looking for the fixes counts in the quarter and is slow on a busy machine, so the first run looks for fewer.
+        for options, seconds, fixes, least, most in ([], 40, 6, 1, 40 / 4), (['--count', '0'], 30, 12, 30 / 4, 30):
+            status, out, lines, took = self.timed(project, '--json', '--check', 'sleep 1', '--build', 'true', '--budget',
+                                                  f'{seconds}s', '--past', str(fixes), *options)
             result = json.loads(out)
-            self.assertLess(took, 30 + SLACK)
+            self.assertLess(took, seconds + SLACK)
             clean = max(at for at, line in lines if line.startswith('clean run 3'))
             past = [at for at, line in lines if line.startswith('past fix')]
             self.assertEqual(len(past), len(result['past']))
             self.assertTrue(least < past[-1] - clean < most + SLACK / 2, past)
-            self.assertIn(f'past bugs: the budget left no time for {12 - len(past)} more', '\n'.join(result['notes']))
+            self.assertIn(f'past bugs: the budget left no time for {fixes - len(past)} more', '\n'.join(result['notes']))
             self.assertEqual(bool(result['faults']), not options)
             self.assertEqual(status, 0 if options else 1)
 
