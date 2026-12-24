@@ -84,10 +84,10 @@ def outcome(known, runs):
     return 'caught' if commands else 'timeout' if late else 'missed', sorted(checks), commands, gone
 
 
-def table(known, faults):
-    """Every check that was named, with its state and how many faults it caught."""
+def table(known, faults, past):
+    """Every check that was named, with its state and how many planted faults it caught. Past fixes are not counted."""
     keys = dict.fromkeys(known['failed'])
-    for fault in faults:
+    for fault in faults + past:
         keys |= dict.fromkeys((command, name) for command, runs in fault['runs'].items() for _, names in runs
                               for name, failed in names.items() if failed)
     rows = []

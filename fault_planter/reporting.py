@@ -1,7 +1,8 @@
 """The report, as text and as JSON."""
-import json
+import collections, json
 
 FIELDS = 'id', 'file', 'line', 'before', 'after', 'outcome', 'checks', 'commands'
+PAST = 'commit', 'subject', 'changed_test', 'outcome', 'checks', 'commands', 'diff'
 
 
 def summary(faults, places, seed):
@@ -14,7 +15,20 @@ def summary(faults, places, seed):
 
 def as_json(result):
     faults = [{name: fault[name] for name in FIELDS} for fault in result['faults']]
-    return json.dumps(result | {'faults': faults}, indent=1)
+    past = [{name: fix[name] for name in PAST} for fix in result['past']]
+    return json.dumps(result | {'faults': faults, 'past': past}, indent=1)
+
+
+def past_lines(past, notes):
+    if not past:
+        return [note for note in notes if note.startswith('past bugs: none')]
+    # Pairs of whether the fix changed a test and what came of the undo.
+    seen = collections.Counter((fix['changed_test'], fix['outcome']) for fix in past)
+    of = {tested: f"{seen[tested, 'caught']} of {seen[tested, 'caught'] + seen[tested, 'missed']}" for tested in (True, False)}
+    rest = [f'{word} {seen[True, name] + seen[False, name]}' for word, name in
+            (('invalid', 'invalid'), ('timed out', 'timeout'), ('skipped', 'skipped'))]
+    return [f'past bugs noticed: {of[True]} with a test, {of[False]} without',
+            '  ' + ', '.join(rest) + ' because the fix can no longer be undone']
 
 
 def as_text(result, commands):
@@ -29,12 +43,17 @@ def as_text(result, commands):
     lines += [f"caught {count['caught']} of {count['caught'] + count['missed']}",
              f"invalid {count['invalid']}, timed out {count['timeout']}, harmless {count['harmless']}",
              f"planted {len(faults)} of {count['places']} places, seed {count['seed']}",
-             'past bugs: none, this version does not undo past fixes yet']
+             *past_lines(result['past'], result['notes'])]
     for outcome, title in ('missed', 'missed'), ('timeout', 'timed out'):
         for fault in faults:
             if fault['outcome'] == outcome:
                 lines += ['', f"{title} {fault['file']}:{fault['line']} {fault['id']}",
                           f"  - {fault['before']}", f"  + {fault['after']}"]
+    for outcome, title in ('missed', 'not noticed'), ('timeout', 'past fix timed out'):
+        for fix in result['past']:
+            if fix['outcome'] == outcome:
+                lines += ['', f"{title} {fix['commit'][:10]} {fix['subject']}",
+                          *('  ' + line for line in fix['diff'].strip().split('\n'))]
     caught = {command: sum(command in fault['commands'] for fault in faults) for command in commands}
     lines += ['', 'commands:']
     lines += [f'  caught {n}: {command}' for command, n in sorted(caught.items(), key=lambda item: -item[1])]
@@ -42,4 +61,4 @@ def as_text(result, commands):
     lines += ['', 'checks:'] if steady else []
     lines += [f"  caught {check['caught']}{'' if check['caught'] else ' in this sample'}: {named(check)}"
               for check in steady]
-    return '\n'.join(lines + ['', 'notes:'] + ['  ' + note for note in result['notes']])
+    return '\n'.join(lines + ['', 'notes:'] + ['  ' + note for note in result['notes'] if note not in lines])
