@@ -32,6 +32,7 @@ def options():
     parser.add_argument('--count', metavar='N', type=whole, help='at most N planted faults (no limit)')
     parser.add_argument('--past', metavar='N', type=whole, default=10, help='at most N past fixes to undo (10)')
     parser.add_argument('--seed', metavar='N', type=int, default=1, help='repeats a sample (1)')
+    parser.add_argument('--since', metavar='REF', help='plants only in lines changed since REF, and undoes no past fix')
     parser.add_argument('--json', action='store_true', help='JSON on standard output')
     parser.add_argument('--no-sandbox', action='store_true', help='runs without containment')
     args = parser.parse_args()
@@ -108,8 +109,14 @@ def try_fault(box, ready, limits, fault, clean):
     return fault | {'outcome': outcome, 'checks': [], 'commands': [command for command, code in codes.items() if code]}
 
 
-def measure(args, box):
-    fixes, why = history.past_fixes(box, args.past) if args.past else ([], '--past 0 undoes none')
+def measure(args, box, base):
+    if base:
+        changed = history.changed_lines(box, base)
+        if not any(lines and faults.is_source(path) and faults.language(path) for path, lines in changed.items()):
+            raise Stop(f'--since {args.since}: no source line is new or changed')
+        fixes, why = [], '--since undoes no past fix'
+    else:
+        fixes, why = history.past_fixes(box, args.past) if args.past else ([], '--past 0 undoes none')
     if box['sandbox']:
         running.prove_sandbox(box)
     if args.setup:
@@ -117,7 +124,10 @@ def measure(args, box):
         if code != 0:
             raise Stop(f'the setup fails: {args.setup}\n{tail(output)}')
     clean = {name: kept for name in box['tracked'] if (kept := running.state(box, name))}
-    by_file, notes = faults.find(clean)
+    by_file, notes = faults.find({name: kept for name, kept in clean.items() if not base or name in changed})
+    if base:
+        by_file = {path: places for path, all_places in by_file.items()
+                   if (places := [fault for fault in all_places if fault['line'] in changed[path]])}
     build, more = builders(args, box, by_file)
     limits = {}
     for command in args.check:
@@ -167,11 +177,12 @@ def main():
     elif sys.platform != 'darwin':
         raise Stop('there is no sandbox on this system. --no-sandbox runs without one, '
                    'and then a planted fault can delete real files')
+    base = history.merge_base(project, args.since) if args.since is not None else None
     before = running.witness(project)
     try:
         box = running.make_box(project, dict(args.env), not args.no_sandbox)
         try:
-            result = measure(args, box)
+            result = measure(args, box, base)
         finally:
             running.remove_box(box)
     finally:

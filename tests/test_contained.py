@@ -169,5 +169,5 @@ class Refused(Case):
 
     def test_options_of_later_phases_are_refused(self):
         project = self.project(ONE_FAULT)
-        for option in (['--budget', '1m'], ['--since', 'HEAD'], ['--record', 'x']):
+        for option in (['--budget', '1m'], ['--record', 'x']):
             self.assertIn('unrecognized arguments', self.refused(project, '--check', 'true', *option))

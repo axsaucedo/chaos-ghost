@@ -90,3 +90,24 @@ def undo(src, commit, source):
     diff = git(src, 'diff', '--cached') if files else ''
     git(src, 'reset', '-q')
     return files, diff
+
+
+def merge_base(project, ref):
+    try:
+        commit = git(project, 'rev-parse', '--verify', '--end-of-options', ref + '^{commit}').strip()
+    except Stop:
+        raise Stop(f'--since {ref}: there is no such commit')
+    try:
+        return git(project, 'merge-base', commit, 'HEAD').strip()
+    except Stop:
+        raise Stop(f'--since {ref}: it has no commit in common with the project as it is')
+
+
+def changed_lines(box, base):
+    """The numbers of the lines that are new or changed since then, for each file. The copy has all work committed."""
+    names = git(box['src'], 'diff', '--name-only', '-z', base, 'HEAD').split('\0')[:-1]
+    # Names can be quoted in the diff, but it has the same files in the same order.
+    diffs = re.split(r'^diff --git ', git(box['src'], 'diff', '-U0', base, 'HEAD'), flags=re.M)[1:]
+    return {name: {line for start, count in re.findall(r'^@@ -\S+ \+(\d+)(?:,(\d+))? @@', diff, re.M)
+                   for line in range(int(start), int(start) + int(count or 1))}
+            for name, diff in zip(names, diffs, strict=True)}
