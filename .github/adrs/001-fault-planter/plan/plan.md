@@ -1,4 +1,4 @@
-# Proposed plan
+# Plan
 
 Python standard library only, one package `fault_planter/` with a file each for faults, history, running and reporting. Under 2,500 lines with tests. `make test` runs `tests/` with unittest, `make holdout` runs `holdout/`.
 
@@ -18,17 +18,17 @@ A second worker writes `holdout/` from the 12 intents and ADR-002, before the fe
 
 ## Phases
 
-1. **Core.** Intents 1, 2, 3, 8, 12: copy, sandbox, witness, faults, outcome, report, JSON. Works when: the three examples give numbers that a hand-made edit confirms, for every fault. The holdout worker runs beside this phase.
-2. **Which check, and flaky ones.** Intents 4 and 10. Works when: the recorded outputs give the runners' own totals, and an example with a check that fails by chance never gets a catch from it.
-3. **Past bugs and branches.** Intents 5 and 6. Works when: fixes from pflag and toml with a known answer come out as the spike says, and `--since` plants only in lines that `git diff` names.
+1. **Core.** First 1a, intent 2: copy, sandbox, witness, clean run. Works when: a check that tries to write, read the original and reach the network is refused, and the real project is the same byte for byte. Then 1b, intents 1, 3, 8, 12: faults, outcome, report, JSON, `--count` and `--seed`. Works when: the three examples give numbers that a hand-made edit confirms, for every fault. The holdout worker runs beside this phase.
+2. **Which check, and flaky ones.** Intents 4 and 10. Works when: the recorded outputs give the runners' own totals, and an example with a check that fails on fixed run numbers, after the three clean runs, never gets a catch from it.
+3. **Past bugs and branches.** Intents 5 and 6. Works when: the 13 fixes from pflag and toml with a known answer come out as the spike says, 12 caught and toml 6a671b23e8 invalid, and `--since` plants only in lines that `git diff` names.
 4. **Budget, harmless faults, record.** Intents 7, 9 and 11.
-5. **Real use.** Runs on cram, go-humanize and heck. The planter runs on its own suite, and its misses are worked through. README. Report.
+5. **Real use.** Runs on cram, go-humanize and heck. The planter runs on its own suite, and its misses are worked through. A sandbox inside a sandbox with another box is refused (measured), so the inner runs then use `--no-sandbox`, only after the suite has shown that the outer sandbox is active, and the containment checks are reported as skipped. README. Report.
 
-Phases 2 and 3 can run side by side, since they meet only in the runner. Everything else is one after another. At each gate the orchestrator runs `make lint test holdout` on the merged result.
+Phases 2 and 3 can run side by side, since they meet only in the runner. Everything else is one after another. At each gate the orchestrator runs `make lint test holdout` on the merged result. Only the holdouts of intents already built must pass.
 
 ## What makes us stop and change the design
 
 - A hand-made edit and the tool disagree on an outcome.
 - The real project changes during a run.
 - A flaky check gets a catch in the example.
-- Fewer than 25 of the 31 known past fixes would be noticed, judged on the ones replayed.
+- One of the 13 known past fixes comes out differently, twice.
