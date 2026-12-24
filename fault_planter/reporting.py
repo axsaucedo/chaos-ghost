@@ -61,6 +61,8 @@ def as_text(result, commands):
     lines += [f'  caught {n}: {command}' for command, n in sorted(caught.items(), key=lambda item: -item[1])]
     steady = sorted((check for check in checks if check['state'] == 'steady'), key=lambda check: -check['caught'])
     lines += ['', 'checks:'] if steady else []
-    lines += [f"  caught {check['caught']}{'' if check['caught'] else ' in this sample'}: {named(check)}"
-              for check in steady]
+    for found, title in (True, 'a fault'), (False, 'none'):
+        some = [check for check in steady if bool(check['caught']) == found]
+        lines += [f"  caught {check['caught']}{'' if found else ' in this sample'}: {named(check)}" for check in some[:20]]
+        lines += [f'  and {len(some) - 20} more that caught {title}, --json has all'] if len(some) > 20 else []
     return '\n'.join(lines + ['', 'notes:'] + ['  ' + note for note in result['notes'] if note not in lines])
