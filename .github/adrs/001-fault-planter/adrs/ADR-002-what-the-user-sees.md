@@ -25,7 +25,7 @@ Commands run with `/bin/sh -c` in the top folder of the copy.
 
 Faults are taken in rounds, one per file and round, in an order that the seed decides. The run stops when the budget or the count is used. So one seed gives one order, and a longer budget only adds to it. If the clean runs alone use the budget, the run ends with status 2 and says what budget is needed.
 
-`--since REF` compares the files as they are, uncommitted and untracked ones included, with the merge base of REF and HEAD. REF is resolved in the real repository, before the copy is made. Everywhere else, too, a tracked file means one that git does not ignore, so new files count.
+`--since REF` compares the files as they are, uncommitted and untracked ones included, with the merge base of REF and HEAD. REF is resolved in the real repository, before the copy is made. A REF that does not exist, or a branch that changes no source line, ends with status 2 and says so. Everywhere else, too, a tracked file means one that git does not ignore, so new files count.
 
 ## Exit status
 
@@ -37,7 +37,7 @@ Past bugs that go unnoticed do not change it. With `--count 0` the status is 0 o
 
 ## The report
 
-In this order: flaky and always failing checks; `caught 57 of 77`; the counts of invalid, timed out and harmless faults; past bugs, as `past bugs noticed: 5 of 6 with a test, 1 of 3 without`, or why there are none; each miss as `file:line` with its id, the line before and the line after; each past bug not noticed, with its diff; the checks with how many faults each caught, ending with those that caught none in this sample; the notes; the change since the last record with the same project and settings.
+In this order: flaky and always failing checks; `caught 57 of 77`; the counts of invalid, timed out and harmless faults; past bugs, as `past bugs noticed: 5 of 6 with a test, 1 of 3 without`, or why there are none; each miss as `file:line` with its id, the line before and the line after; each past bug not noticed, with its diff; the checks with how many faults each caught, ending with those that caught none in this sample; the notes; the change since the last record with the same project and settings, with the old figure beside the new one.
 
 ## The JSON
 
@@ -49,7 +49,7 @@ checks[]  name, command, state, caught
 notes[]   strings
 ```
 
-`outcome` is caught, missed, invalid, timeout or harmless, and for a past fix also skipped. `line` counts from 1. `before` and `after` are the whole line without the spaces around it. `checks[]` in a fault holds the names that caught it and is empty for "check unknown". `commands[]` holds the check commands that caught it. `state` is steady, flaky or failing. `places` counts the faults that could be planted. `exit` equals the exit status. `faults[]` stands in the order they ran.
+`outcome` is caught, missed, invalid, timeout or harmless, and for a past fix also skipped. A skipped fix counts in no total, and a fix that changes only whitespace or comments is not listed at all. `line` counts from 1. `before` and `after` are the whole line without the spaces around it. `checks[]` in a fault holds the names that caught it and is empty for "check unknown". `commands[]` holds the check commands that caught it. `state` is steady, flaky or failing. `places` counts the faults that could be planted. `exit` equals the exit status. `faults[]` stands in the order they ran.
 
 With status 2 there may be no JSON.
 
