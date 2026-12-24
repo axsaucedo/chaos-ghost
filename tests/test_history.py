@@ -68,24 +68,24 @@ class Past(History):
             self.assertEqual(list(past), ['commit', 'subject', 'changed_test', 'outcome', 'checks', 'commands', 'diff'])
             self.assertEqual(past['commands'], [check] if past['outcome'] == 'caught' else [])
             self.assertEqual(past['diff'] == '', past['outcome'] == 'skipped')
-        self.assertEqual(self.past(project, '--check', check, '--past', '2')[1]['past'], result['past'][:3])
-        status, text, _ = self.tool(project, '--count', '0', '--check', check)
+        # A skipped fix does not count, so two are the first three.
+        status, text, _ = self.tool(project, '--count', '0', '--check', check, '--past', '2')
         self.assertEqual(status, 0)
-        self.assertIn('\npast bugs noticed: 2 of 2 with a test, 0 of 2 without\n', text)
-        self.assertIn('skipped 2', text)
+        self.assertIn('\npast bugs noticed: 1 of 1 with a test, 0 of 1 without\n', text)
+        self.assertIn('skipped 1', text)
         self.assertNotIn('hole', text)
-        for past in result['past']:
+        for number, past in enumerate(result['past']):
             shown = f"not noticed {past['commit'][:10]} {past['subject']}\n  " + past['diff'].strip().replace('\n', '\n  ')
-            self.assertEqual(shown in text, past['outcome'] == 'missed')
+            self.assertEqual(shown in text, number < 3 and past['outcome'] == 'missed')
 
     def test_rust_tests_in_the_source_file_stay_as_they_are(self):
-        new = 'fn f() -> i32 {\n    2\n}\n\n#[cfg(test)]\nmod checks {\n    // wants 2\n}\n'
+        new = 'fn f() -> i32 {\n    2\n}\n\n#[cfg(test)]\nmod checks {\n    // wants 2\n\n\n\n\n    // old\n}\n'
         project = self.project({'lib.rs': new.replace('2', '1')})
         self.commit(project, 'fix f', {'lib.rs': new})
-        self.commit(project, 'fix the checks', {'lib.rs': new.replace('wants', 'needs')})
-        past = self.past(project, '--check', '! grep -q "needs 2" lib.rs || grep -q "^    2" lib.rs')[1]['past']
+        self.commit(project, 'fix the checks', {'lib.rs': new.replace('old', 'new')})
+        past = self.past(project, '--check', '! grep -q "wants 2" lib.rs || grep -q "^    2" lib.rs')[1]['past']
         self.assertEqual([(p['subject'], p['changed_test'], p['outcome']) for p in past], [('fix f', True, 'caught')])
-        self.assertNotIn('+    // ', past[0]['diff'])
+        self.assertNotIn('//', past[0]['diff'])
 
     def test_a_build_that_fails_after_an_undo_is_invalid(self):
         project = self.project({'a.py': 'def f(:\n', 'b.py': 'x = 1\n'})
