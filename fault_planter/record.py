@@ -47,7 +47,8 @@ def change(content, new):
             date, before, now = old['date'], figures(old), figures(new)
         except (ValueError, KeyError, TypeError, RecursionError):
             continue  # a broken line
-        changed = [f'{name} {now[name]}, was {before[name]}' for name in now if name == 'caught' or now[name] != before[name]]
+        changed = [f'{name} {now[name]}, was {before[name]}' for name in now
+                   if name == 'caught' or now[name] != before[name]]
         return f"since {date}: {'; '.join(changed)} (small differences are noise)"
     return 'no earlier record with the same project and settings'
 
