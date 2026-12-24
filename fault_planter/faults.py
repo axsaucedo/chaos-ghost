@@ -21,7 +21,7 @@ LANGUAGES = {
     'Rust': ('.rs', RUST_TEXT, '', r'(?:use|mod|pub|fn|struct|enum|impl|extern|let|const|static|type)\b|#', ';',
              'cargo test --no-run'),
     'JavaScript': ('.js .mjs .cjs .jsx .ts .tsx .mts .cts', C_TEXT, '', r'(?:function|class|if|else|for|while|do|switch|'
-                   r'case|default|try|catch|finally|import|export|const|let|var|type|interface)\b|@', '', None),
+                   r'case|default|try|catch|finally|import|export|const|let|var|type|interface)\b|@|["\']use strict', '', None),
     # Two words in a row are a declaration. A removed return leaves a value that differs from run to run.
     'C': ('.c .h', C_TEXT, '', r'return\b|#|[A-Za-z_]\w*[\s*]+[A-Za-z_]', ';', 'make all'),
 }
