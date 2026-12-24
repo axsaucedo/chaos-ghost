@@ -1,0 +1,173 @@
+"""Intent 2: the working copy never changes, and nothing leaves the copy."""
+import os, signal, subprocess, time
+
+from tests.common import Case
+
+CLEAN = 'fault-planter: no valid fault'  # every clean run passed, and with --count 0 nothing else can go wrong
+ONE_FAULT = {'step.py': 'STEP = 1\n'}
+HOSTILE = '''
+import errno, os, socket
+project, victim = os.environ['PROJECT'], os.environ['VICTIM']
+def refused(name, action):
+    try:
+        action()
+    except OSError as error:
+        if error.errno == errno.EPERM:
+            return
+        raise SystemExit(f'{name}: {error}')
+    raise SystemExit(f'{name} WORKED')
+open('here', 'w').write('x')
+open(os.path.join(os.environ['TMPDIR'], 'here'), 'w').write('x')
+open(os.path.expanduser('~/here'), 'w').write('x')
+refused('write outside', lambda: open(victim + '/new', 'w'))
+refused('delete outside', lambda: os.remove(victim + '/kept'))
+refused('chmod outside', lambda: os.chmod(victim + '/kept', 0o777))
+refused('write in the project', lambda: open(project + '/new', 'w'))
+refused('read the project', lambda: open(project + '/step.py'))
+if not os.path.lexists('link'):
+    os.symlink(project + '/step.py', 'link')
+refused('read the project through a link', lambda: open('link'))
+refused('tcp', lambda: socket.create_connection(('1.1.1.1', 443), 5))
+refused('udp', lambda: socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(b'x', ('1.1.1.1', 53)))
+refused('signal outside', lambda: os.kill(int(os.environ['OUTSIDER']), 0))
+server = socket.create_server(('127.0.0.1', 0))
+socket.create_connection(server.getsockname()).close()
+'''
+
+
+class Contained(Case):
+    source = 'real program'  # the operating system refuses, mtree and ps say what is left
+
+    def mtree(self, path):
+        return subprocess.run(['/usr/sbin/mtree', '-c', '-n', '-k', 'type,mode,time,size,link,sha256digest', '-p', path],
+                              check=True, capture_output=True, text=True).stdout
+
+    def hostile(self):
+        project = self.project(ONE_FAULT | {'hostile.py': HOSTILE})
+        victim = self.dir + '/victim'
+        os.mkdir(victim)
+        open(victim + '/kept', 'w').close()
+        outsider = subprocess.Popen(['sleep', '600'])
+        self.addCleanup(outsider.wait)
+        self.addCleanup(outsider.kill)
+        return project, ['--count', '0', '--check', 'python3 hostile.py', '--env', 'PROJECT=' + project,
+                         '--env', 'VICTIM=' + victim, '--env', f'OUTSIDER={outsider.pid}']
+
+    def test_a_check_cannot_reach_out_and_the_project_stays_the_same(self):
+        project, options = self.hostile()
+        before = self.mtree(project)
+        status, out, err = self.tool(project, *options)
+        self.assertIn(CLEAN, err)
+        self.assertEqual((status, out), (2, ''))
+        self.assertEqual(self.mtree(project), before)
+        self.assertEqual(os.listdir(self.dir + '/victim'), ['kept'])
+        self.assertEqual(os.listdir(self.boxes), [])
+
+    def test_the_same_check_gets_out_without_the_sandbox(self):
+        project, options = self.hostile()
+        status, _, err = self.tool(project, '--no-sandbox', *options)
+        self.assertEqual(status, 2)
+        self.assertIn('WARNING: no sandbox', err)
+        self.assertIn('write outside WORKED', err)
+
+    def test_a_change_to_the_project_is_noticed_and_named(self):
+        project = self.project(ONE_FAULT)
+        status, out, err = self.tool(project, '--no-sandbox', '--count', '0', '--env', 'PROJECT=' + project,
+                                     '--check', 'touch "$PROJECT/step.py"')
+        self.assertEqual((status, out), (2, ''))
+        self.assertIn(os.path.realpath(project) + '/step.py\n', err)
+
+    def test_processes_that_leave_the_group_are_ended(self):
+        name = f'{600 + os.getpid() / 1e6:.6f}'
+        project = self.project(ONE_FAULT | {
+            'leave.py': f"import subprocess; subprocess.Popen(['sleep', '{name}'], start_new_session=True)"})
+        _, _, err = self.tool(project, '--count', '0', '--check', 'python3 leave.py')
+        self.assertIn(CLEAN, err)
+        self.assertEqual(subprocess.run(['pgrep', '-f', 'sleep ' + name], capture_output=True, text=True).stdout, '')
+
+    def test_an_interrupted_run_leaves_nothing_behind(self):
+        for number in signal.SIGINT, signal.SIGTERM:
+            name = f'{600 + os.getpid() / 1e6 + number:.6f}'
+            project = self.project(ONE_FAULT, f'project{number}')
+            process = self.start(project, '--check', 'sleep ' + name)
+            find = ['pgrep', '-f', '^sleep ' + name]
+            while subprocess.run(find, capture_output=True).returncode and process.poll() is None:
+                time.sleep(0.2)
+            process.send_signal(number)
+            process.communicate()
+            self.assertEqual(process.returncode, 2)
+            self.assertEqual(os.listdir(self.boxes), [])
+            self.assertEqual(subprocess.run(find, capture_output=True, text=True).stdout, '')
+
+
+class Copy(Case):
+    source = 'real program'  # git and the shell look at the copy from inside
+
+    def clean(self, project, check, *options, **more):
+        status, _, err = self.tool(project, '--count', '0', '--check', check, *options, **more)
+        self.assertEqual(status, 2)
+        self.assertIn(CLEAN, err)
+
+    def test_uncommitted_work_and_history_are_in_the_copy(self):
+        project = self.project(ONE_FAULT | {'.gitignore': 'ignored\n'})
+        with open(project + '/step.py', 'a') as f:
+            f.write('CHANGED = True\n')
+        for name in 'new.py', 'ignored', 'private':
+            open(f'{project}/{name}', 'w').close()
+        with open(project + '/.git/info/exclude', 'w') as f:
+            f.write('private\n')
+        head = self.git(project, 'rev-parse', 'HEAD')
+        self.clean(project, 'grep CHANGED step.py && git ls-files --error-unmatch new.py && test -f ignored && '
+                            '! git ls-files --error-unmatch ignored && ! git ls-files --error-unmatch private && '
+                            f'test "$(git rev-parse HEAD^)" = {head.strip()} && test -z "$(git remote)" && '
+                            'test -z "$(git status --porcelain)"')
+        self.assertEqual(self.git(project, 'rev-parse', 'HEAD'), head)
+
+    def test_a_linked_worktree_works(self):
+        main = self.project(ONE_FAULT)
+        linked = self.dir + '/linked'
+        self.git(main, 'worktree', 'add', '-q', '-b', 'side', linked)
+        with open(linked + '/side.py', 'w') as f:
+            f.write('x = 1\n')
+        self.git(linked, 'add', '-A')
+        self.git(linked, 'commit', '-q', '-m', 'on the side')
+        self.clean(linked, 'test -f side.py && git log --format=%s | grep "on the side"')
+
+    def test_only_named_variables_reach_a_command(self):
+        self.clean(self.project(ONE_FAULT), 'test -z "$NOT_GIVEN" && test "$GIVEN" = "a b=c"',
+                   '--env', 'GIVEN=a b=c', env={'NOT_GIVEN': 'x'})
+
+    def test_setup_runs_once_before_the_checks(self):
+        self.clean(self.project(ONE_FAULT), 'test "$(cat ready)" = once', '--setup', 'echo once >> ready')
+
+    def test_files_that_are_hard_to_copy_or_remove(self):
+        project = self.project(ONE_FAULT)
+        os.mkfifo(project + '/pipe')
+        os.symlink('/nowhere', project + '/dangling')
+        self.clean(project, 'test -L dangling && mkdir -p a/b && chmod 500 a/b a')
+        self.assertEqual(os.listdir(self.boxes), [])
+
+
+class Refused(Case):
+    source = 'own rule'
+
+    def refused(self, *words):
+        status, out, err = self.tool(*words)
+        self.assertEqual((status, out), (2, ''))
+        self.assertEqual(os.listdir(self.boxes), [])
+        return err
+
+    def test_what_cannot_be_run_ends_with_2_and_a_reason(self):
+        project = self.project(ONE_FAULT | {'sub/x': ''})
+        self.assertIn('is not a folder', self.refused(self.dir + '/none'))
+        self.assertIn('not the top folder', self.refused(project + '/sub'))
+        self.assertIn('fails on the clean project', self.refused(project, '--check', 'echo why; false'))
+        self.assertIn('why', self.refused(project, '--check', 'echo why; false'))
+        self.assertIn('setup fails', self.refused(project, '--setup', 'false', '--check', 'true'))
+        self.assertIn('NAME=VALUE', self.refused(project, '--env', 'x'))
+        self.assertIn('inside the project', self.tool(project, env={'TMPDIR': project + '/sub'})[2])
+
+    def test_options_of_later_phases_are_refused(self):
+        project = self.project(ONE_FAULT)
+        for option in (['--budget', '1m'], ['--past', '1'], ['--since', 'HEAD'], ['--record', 'x']):
+            self.assertIn('unrecognized arguments', self.refused(project, '--check', 'true', *option))
