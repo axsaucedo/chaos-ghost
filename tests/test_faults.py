@@ -149,6 +149,19 @@ class Outcomes(Case):
         self.assertEqual(found, {'STEP = 2': ('caught', ['grep -q 1 step.py']), 'pass': ('invalid', [])})
         self.assertEqual(status, 0)
 
+    def test_make_that_has_nothing_to_do_ran_no_check(self):
+        for files in {'test/x': ''}, {'Makefile': 'test:\n\ttrue\n', 'test': ''}:
+            shutil.rmtree(self.dir + '/project', ignore_errors=True)
+            status, out, err = self.tool(self.project({'step.py': 'STEP = 1\n'} | files))
+            self.assertEqual((status, out), (2, ''))
+            self.assertIn('--check', err)
+        # A stamp is another matter: make runs the check again as soon as a fault is newer.
+        project = self.project({'step.py': 'STEP = 1\n', 'Makefile': 'test: stamp\n'
+                                'stamp: step.py\n\tgrep STEP step.py\n\ttouch stamp\n'}, 'stamped')
+        status, out, err = self.tool(project)
+        self.assertEqual(status, 1, err)
+        self.assertIn('caught 1 of 2', out)
+
     def test_nothing_valid_is_2(self):
         project = self.project({'step.py': 'STEP = 1\n'})
         for options, reason in ((['--build', 'grep -q "STEP = 1" step.py'], 'no valid fault'), (['--count', '0'], 'no valid fault'),
