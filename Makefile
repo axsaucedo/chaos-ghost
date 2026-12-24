@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup run test
+.PHONY: help setup run test holdout lint count
 
 PROJECT ?= .
 
@@ -15,3 +15,16 @@ run: ## plant faults: make run PROJECT=folder ARGS="--count 5"
 
 test: ## run the checks and count their sources of truth
 	@python3 -m tests
+
+holdout: ## run the checks of the separate worker
+	@python3 -m unittest discover -s holdout -t .
+
+lint: ## fail on anything borrowed that FORBIDDEN.md rules out
+	@python3 tests/lint.py
+
+COMMITS = git rev-list --count --no-merges --full-history HEAD --
+
+count: ## count the commits that changed the product, its checks and the records
+	@echo "product $$($(COMMITS) fault_planter)"
+	@echo "checks $$($(COMMITS) tests holdout examples)"
+	@echo "records $$($(COMMITS) '*.md' ':!fault_planter' ':!tests' ':!holdout' ':!examples')"
