@@ -37,7 +37,7 @@ Past bugs that go unnoticed do not change it. With `--count 0` the status is 0 o
 
 ## The report
 
-In this order: flaky and always failing checks; `caught 57 of 77`; the counts of invalid, timed out and harmless faults; past bugs, as `past bugs noticed: 5 of 6 with a test, 1 of 3 without`, or why there are none; each miss as `file:line` with its id, the line before and the line after; each past bug not noticed, with its diff; the checks with how many faults each caught, ending with those that caught none in this sample; the notes; the change since the last record with the same project and settings, with the old figure beside the new one.
+In this order: flaky and always failing checks; `caught 57 of 77`; the counts of invalid, timed out and harmless faults; past bugs, as `past bugs noticed: 5 of 6 with a test, 1 of 3 without`, or why there are none; each miss as `file:line` with its id, the line before and the line after; each past bug not noticed, with its diff; the checks with how many faults each caught, ending with those that caught none in this sample, at most 20 of each with the number of the others; the notes; the change since the last record with the same project and settings, with the old figure beside the new one.
 
 ## The JSON
 
@@ -51,7 +51,9 @@ notes[]   strings
 
 `outcome` is caught, missed, invalid, timeout or harmless, and for a past fix also skipped. A skipped fix counts in no total, and a fix that changes only whitespace or comments is not listed at all. `line` counts from 1. `before` and `after` are the whole line without the spaces around it. `checks[]` in a fault holds the names that caught it and is empty for "check unknown". `commands[]` holds the check commands that caught it. `state` is steady, flaky or failing. `places` counts the faults that could be planted. `exit` equals the exit status. `faults[]` stands in the order they ran.
 
-With status 2 there may be no JSON.
+With status 2 there may be no JSON. When the project changed during the run there is one, and `exit` is 2.
+
+The text report shortens lines over 200 characters around the change and diffs over 40 lines. The JSON holds everything.
 
 ## Harmless faults
 
