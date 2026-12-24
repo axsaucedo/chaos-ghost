@@ -28,3 +28,63 @@ sandbox-exec -D BOX=$BOX -f p.sb make test
 ```
 
 with only these variables set: HOME and TMPDIR inside BOX, LANG, GOTOOLCHAIN=local, and a PATH with Homebrew and the system folders. jsmn and mux have no dependencies to fetch. Go puts its caches under HOME. Start it in its own process group with stdin closed, and end the group afterwards.
+
+## git as the witness
+
+One repository with a submodule, a linked worktree, and staged, unstaged, untracked and ignored content. It is built afresh for each change. Each cell says whether the output differs before and after. `diff` is `git diff` or `git diff HEAD`. `tree` is the walk below, over everything including `.git`.
+
+| Change | status | diff | stash list | status --ignored -uall | tree |
+|---|---|---|---|---|---|
+| tracked file edited, also when size and mtime are kept | yes | yes | no | yes | yes |
+| edited and staged | yes | yes | no | yes | yes |
+| edited, marked assume-unchanged | **no** | **no** | no | **no** | yes |
+| already edited file edited again | **no** | yes | no | **no** | yes |
+| new file | yes | no | no | yes | yes |
+| existing untracked file edited | **no** | **no** | no | **no** | yes |
+| ignored file edited | **no** | **no** | no | **no** | yes |
+| ignored file added | **no** | **no** | no | yes | yes |
+| execute bit | yes | yes | no | yes | yes |
+| other mode bits | **no** | **no** | no | **no** | yes |
+| symlink target | yes | yes | no | yes | yes |
+| mtime only | **no** | **no** | no | **no** | yes |
+| empty directory | **no** | **no** | no | **no** | yes |
+| extended attribute | **no** | **no** | no | **no** | only with ctime |
+| edit or commit in a submodule | yes | yes | no | yes | yes |
+| stash made and applied again | no | no | yes | no | yes |
+| commit | yes | yes | no | yes | yes |
+| branch, config or hook added, worktree added | **no** | **no** | no | **no** | yes |
+| commit in a linked worktree | **no** | **no** | no | **no** | yes |
+| edit in a linked worktree | **no** | **no** | no | **no** | **no**, it is another folder |
+
+Counted one by one that is 25 changes. status, diff and stash list together miss 13. The tree with ctime misses one, the edit in a linked worktree, which is outside the folder.
+
+The smallest addition is this. Compare the result before and after:
+
+```python
+def tree(root):
+    seen = {}
+    for d, ds, fs in os.walk(root):
+        for p in [d] + [os.path.join(d, n) for n in fs + [x for x in ds if os.path.islink(os.path.join(d, x))]]:
+            s = os.lstat(p)
+            body = os.readlink(p) if stat.S_ISLNK(s.st_mode) else hashlib.sha256(open(p, 'rb').read()).hexdigest() if stat.S_ISREG(s.st_mode) else ''
+            seen[os.path.relpath(p, root)] = (s.st_mode, body, s.st_mtime_ns, s.st_ctime_ns)
+    return seen
+```
+
+It takes 0.02 seconds on the mux clone, 74 entries.
+
+**Looking with git changes the repository.** After a file's mtime changes, `git status` and `git diff` rewrite `.git/index`. `GIT_OPTIONAL_LOCKS=0` stops this for `git status` but **not** for `git diff`. `git -c diff.autoRefreshIndex=false diff` stops it there. My first table was wrong because of this: the walk seemed to see an extended attribute, and it had only seen the index that my own `git diff` had rewritten.
+
+## Ways to make a copy
+
+| Way | Source after copying | Source after a commit and gc in the copy | Carries uncommitted, untracked and ignored files |
+|---|---|---|---|
+| `git worktree add` | **changed**, 11 entries in `.git` | **changed** | no |
+| `git clone --shared` | same | mtime of 5 objects | no |
+| `git clone --local` | same, but its objects gain hard links | mtime of 5 objects | no |
+| `git clone --no-hardlinks` | same | same | no |
+| `cp -Rp`, `cp -Rpc`, `shutil.copytree(symlinks=True)` | same | same | yes, all |
+
+"Same" compares content, mode and mtime of every entry, `.git` included.
+
+**One trap.** If the source is itself a linked worktree, its `.git` is a file with an absolute path to the real repository. A commit in a plain copy of it then changes the real repository (measured, 11 entries). The sandbox refuses that write, and git fails with exit 128. Leaving `.git` out and running `git init` in the copy leaves the source alone. The submodule in the test uses a relative path and has no such problem.
