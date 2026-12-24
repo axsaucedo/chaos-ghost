@@ -1,5 +1,5 @@
 """Intents 4 and 10: which check caught a fault, and checks that are flaky or always fail."""
-import json, os, re
+import json, os, re, shutil, unittest
 
 from fault_planter import naming
 from tests.common import ROOT, Case
@@ -153,6 +153,24 @@ class Trust(Case):
         self.assertEqual(status, 0)
         with open(log) as f:
             self.assertEqual(len(f.readlines()), 3 + 3 * 2 + 2 + 1)
+
+
+class NamesOnlyFailures(Case):
+    source = 'real program'  # go test, plain and with -v, on the same project
+
+    @unittest.skipUnless(shutil.which('go'), 'Go is not installed')
+    def test_a_note_says_that_idle_checks_cannot_be_listed(self):
+        project = self.project({'go.mod': 'module step\n', 'step.go': 'package step\n\nvar step = 1\n', 'step_test.go':
+                                'package step\n\nimport "testing"\n\nfunc TestIdle(t *testing.T) {}\n\n'
+                                'func TestStep(t *testing.T) {\n\tif step != 1 {\n\t\tt.Fatal(step)\n\t}\n}\n'})
+        for flags, names, said in ('-p=2', {'TestStep'}, True), ('-p=2 -v', {'TestStep', 'TestIdle'}, False):
+            _, out, err = self.tool(project, '--json', '--check', 'go test ./...', '--env', 'GOFLAGS=' + flags,
+                                    '--env', 'GOMAXPROCS=2')
+            self.assertTrue(out, err)
+            result = json.loads(out)
+            self.assertEqual({check['name'] for check in result['checks']}, names)
+            notes = [note for note in result['notes'] if 'GOFLAGS=-v' in note]
+            self.assertEqual(['cannot be listed' in note for note in notes], [True] * said)
 
 
 class Report(Case):
