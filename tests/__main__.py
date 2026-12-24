@@ -1,6 +1,6 @@
 """Runs every check in this folder, two at a time, and prints how many have each source of truth.
 
-python3 -m tests NAME runs only the checks with NAME in their name."""
+python3 -m tests NAME... runs only the checks with one of the names in their name."""
 import collections, concurrent.futures, sys, time, unittest
 
 SOURCES = 'real program', 'recorded', 'specification', 'own rule'
@@ -24,8 +24,9 @@ def run(case):
     return word
 
 
-wanted = sys.argv[1] if len(sys.argv) > 1 else ''
-found = [case for case in cases(unittest.defaultTestLoader.discover('tests', top_level_dir='.')) if wanted in case.id()]
+wanted = sys.argv[1:] or ['']
+found = [case for case in cases(unittest.defaultTestLoader.discover('tests', top_level_dir='.'))
+         if any(name in case.id() for name in wanted)]
 with concurrent.futures.ThreadPoolExecutor(2) as pool:
     words = collections.Counter(pool.map(run, found))
 print(f"{len(found)} checks: {words['ok']} ok, {words['FAIL']} failed, {words['skipped']} skipped")
