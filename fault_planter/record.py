@@ -1,6 +1,7 @@
 """One dated line for each run, outside the project, and what changed since the last one."""
 import datetime, json, os
 
+from . import budget
 from .running import Stop
 
 USUAL = '~/.local/state/fault-planter/record.jsonl'
@@ -20,6 +21,7 @@ def place(path, project):
 
 def entry(project, commit, args, result):
     settings = {name: value for name, value in vars(args).items() if name not in ('project', 'json', 'record')}
+    settings['budget'] = budget.spell(args.budget)
     # A value can be a secret, so only the names are kept.
     settings['env'] = sorted({name for name, _ in args.env})
     noticed, missed = (sum(fix['outcome'] == word for fix in result['past']) for word in ('caught', 'missed'))

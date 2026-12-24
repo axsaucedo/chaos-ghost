@@ -20,15 +20,16 @@ def as_json(result):
 
 
 def past_lines(past, notes):
+    said = [note for note in notes if note.startswith('past bugs: ')]
     if not past:
-        return [note for note in notes if note.startswith('past bugs: none')]
+        return said
     # Pairs of whether the fix changed a test and what came of the undo.
     seen = collections.Counter((fix['changed_test'], fix['outcome']) for fix in past)
     of = {tested: f"{seen[tested, 'caught']} of {seen[tested, 'caught'] + seen[tested, 'missed']}" for tested in (True, False)}
     rest = [f'{word} {seen[True, name] + seen[False, name]}' for word, name in
             (('invalid', 'invalid'), ('timed out', 'timeout'), ('skipped', 'skipped'))]
     return [f'past bugs noticed: {of[True]} with a test, {of[False]} without',
-            '  ' + ', '.join(rest) + ' because the fix can no longer be undone']
+            '  ' + ', '.join(rest) + ' because the fix can no longer be undone', *said]
 
 
 def as_text(result, commands):
@@ -43,6 +44,7 @@ def as_text(result, commands):
     lines += [f"caught {count['caught']} of {count['caught'] + count['missed']}",
              f"invalid {count['invalid']}, timed out {count['timeout']}, harmless {count['harmless']}",
              f"planted {len(faults) - count['harmless']} of {count['places']} places, seed {count['seed']}",
+             *(note for note in result['notes'] if note.startswith('the budget of ')),
              *past_lines(result['past'], result['notes'])]
     for outcome, title in ('missed', 'missed'), ('timeout', 'timed out'):
         for fault in faults:
