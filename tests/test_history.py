@@ -78,6 +78,17 @@ class Past(History):
             shown = f"not noticed {past['commit'][:10]} {past['subject']}\n  " + past['diff'].strip().replace('\n', '\n  ')
             self.assertEqual(shown in text, number < 3 and past['outcome'] == 'missed')
 
+    def test_a_change_of_docstrings_is_no_fix(self):
+        code = ('# top\n"""http://x"""\n\n\nclass C:\n    \'\'\'http://y \\d\'\'\'\n\n'
+                '    def f(self):\n        "http://z"\n        return """http"""\n')
+        project = self.project({'a.py': code, 'old.py': 'print "old"  # one\n'})
+        self.commit(project, 'fix the links', {'a.py': code.replace('http:', 'https:')})
+        self.commit(project, 'fix the remark', {'old.py': 'print "old"  # two\n'})
+        self.commit(project, 'fix the value', {'a.py': code.replace('http', 'https')})
+        _, out, err = self.tool(project, '--json', '--count', '0', '--check', 'true')
+        self.assertEqual([fix['subject'] for fix in json.loads(out)['past']], ['fix the value'])
+        self.assertNotIn('Warning', err)
+
     def test_rust_tests_in_the_source_file_stay_as_they_are(self):
         new = 'fn f() -> i32 {\n    2\n}\n\n#[cfg(test)]\nmod checks {\n    // wants 2\n\n\n\n\n    // old\n}\n'
         project = self.project({'lib.rs': new.replace('2', '1')})
