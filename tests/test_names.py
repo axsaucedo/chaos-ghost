@@ -112,6 +112,36 @@ class Flaky(Case):
         self.assertIn('failed once and passed the second time', '\n'.join(result['notes']))
 
 
+# Test points from the examples of the specification, each after "ok" or "not ok" and a number, and whether each can fail.
+POINTS = r'''
+yes plain
+yes escaped \# todo
+yes other # description # todo
+yes many \\\\\\\# todo
+yes address http://localhost/#todo
+no Summarized correctly # TODO Not written yet
+no reason # todo hash # character
+no slashes \\# todo hash \# character
+no later # Skipped
+no mung the gums # SKIP leave gums unmunged for now
+'''.strip()
+
+
+class Tap(Case):
+    source = 'specification'  # testanything.org, TAP version 14: directives and escaping
+
+    def test_a_todo_or_a_skip_is_no_failure(self):
+        project = self.project({'step.py': 'STEP = 1\n', 'points': POINTS + '\n', 'tap.sh':
+                                'word=ok; grep -q STEP step.py || word="not ok"\n'
+                                'while read -r fails point; do printf "%s 1 - %s\\n" "$word" "$point"; done <points\n'})
+        _, out, err = self.tool(project, '--json', '--check', 'sh tap.sh', '--build', 'true')
+        self.assertTrue(out, err)
+        caught = {f['after']: f['checks'] for f in json.loads(out)['faults']}
+        wanted = [line.split()[1] for line in POINTS.split('\n') if line.startswith('yes')]
+        self.assertEqual(sorted(name.split()[0] for name in caught['pass']), sorted(wanted))
+        self.assertEqual(caught['STEP = 2'], [])
+
+
 class Trust(Case):
     source = 'own rule'  # ADR-001: a catch is confirmed until the check has three
 
