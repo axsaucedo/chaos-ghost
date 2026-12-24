@@ -1,0 +1,16 @@
+# project: iniconfig 3ea727e; version: pytest 9.1.1, Python 3.13.6
+# command: PYTHONPATH=src python3 -m pytest -p no:cacheprovider testing/test_iniconfig.py
+# exit status: 0
+
+============================= test session starts ==============================
+platform darwin -- Python 3.13.6, pytest-9.1.1, pluggy-1.6.0
+rootdir: BOX/src
+configfile: pyproject.toml
+plugins: asyncio-1.4.0, logfire-4.37.0, anyio-4.13.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 90 items
+
+testing/test_iniconfig.py .............................................. [ 51%]
+............................................                             [100%]
+
+============================== 90 passed in 0.38s ==============================

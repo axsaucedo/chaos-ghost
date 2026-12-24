@@ -1,0 +1,20 @@
+# project: go-humanize 40bf541; version: go 1.25.1
+# fault: ordinals.go, sed 's/n%100 != 11/n%100 == 11/'
+# command: go test ./...
+# exit status: 1
+
+--- FAIL: TestOrdinals (0.00s)
+    common_test.go:14: On 1, expected '1st', but got '1th'
+    common_test.go:14: On 11, expected '11th', but got '11st'
+    common_test.go:14: On 21, expected '21st', but got '21th'
+    common_test.go:14: On 101, expected '101st', but got '101th'
+    common_test.go:14: On 211, expected '211th', but got '211st'
+    common_test.go:14: On -1, expected '-1st', but got '-1th'
+    common_test.go:14: On -11, expected '-11th', but got '-11st'
+    common_test.go:14: On -21, expected '-21st', but got '-21th'
+    common_test.go:14: On -101, expected '-101st', but got '-101th'
+    common_test.go:14: On -111, expected '-111th', but got '-111st'
+FAIL
+FAIL	github.com/dustin/go-humanize	2.126s
+ok  	github.com/dustin/go-humanize/english	(cached)
+FAIL

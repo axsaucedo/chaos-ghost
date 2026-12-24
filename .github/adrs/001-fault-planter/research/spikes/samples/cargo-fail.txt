@@ -1,0 +1,224 @@
+# project: heck 1facf09; version: cargo 1.95.0 (f2d3ce0bd 2026-03-21)
+# fault: src/kebab.rs, sed 's/write!(f, "-")/write!(f, "_")/'
+# command: cargo test
+# exit status: 101
+
+   Compiling heck v0.5.0 (BOX/src)
+warning: output of `xcrun` while finding MacOSX.sdk
+  |
+
+warning: `heck` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.77s
+     Running unittests src/lib.rs (target/debug/deps/heck-8fe2b290a90fd8a3)
+
+running 112 tests
+test kebab::tests::test10 ... FAILED
+test kebab::tests::test11 ... FAILED
+test kebab::tests::test1 ... FAILED
+test kebab::tests::test12 ... ok
+test kebab::tests::test13 ... ok
+test kebab::tests::test2 ... FAILED
+test kebab::tests::test3 ... FAILED
+test kebab::tests::test4 ... FAILED
+test kebab::tests::test5 ... FAILED
+test kebab::tests::test6 ... FAILED
+test kebab::tests::test7 ... FAILED
+test kebab::tests::test8 ... FAILED
+test lower_camel::tests::test1 ... ok
+test kebab::tests::test9 ... FAILED
+test lower_camel::tests::test10 ... ok
+test lower_camel::tests::test2 ... ok
+test lower_camel::tests::test3 ... ok
+test lower_camel::tests::test4 ... ok
+test lower_camel::tests::test5 ... ok
+test lower_camel::tests::test6 ... ok
+test lower_camel::tests::test7 ... ok
+test lower_camel::tests::test8 ... ok
+test lower_camel::tests::test9 ... ok
+test shouty_kebab::tests::test1 ... ok
+test shouty_kebab::tests::test10 ... ok
+test shouty_kebab::tests::test11 ... ok
+test shouty_kebab::tests::test3 ... ok
+test shouty_kebab::tests::test2 ... ok
+test shouty_kebab::tests::test4 ... ok
+test shouty_kebab::tests::test5 ... ok
+test shouty_kebab::tests::test6 ... ok
+test shouty_kebab::tests::test7 ... ok
+test shouty_kebab::tests::test9 ... ok
+test shouty_kebab::tests::test8 ... ok
+test shouty_snake::tests::test1 ... ok
+test shouty_snake::tests::test10 ... ok
+test shouty_snake::tests::test2 ... ok
+test shouty_snake::tests::test3 ... ok
+test shouty_snake::tests::test5 ... ok
+test shouty_snake::tests::test4 ... ok
+test shouty_snake::tests::test7 ... ok
+test shouty_snake::tests::test6 ... ok
+test shouty_snake::tests::test9 ... ok
+test shouty_snake::tests::test8 ... ok
+test snake::tests::test1 ... ok
+test snake::tests::test10 ... ok
+test snake::tests::test11 ... ok
+test snake::tests::test12 ... ok
+test snake::tests::test13 ... ok
+test snake::tests::test14 ... ok
+test snake::tests::test16 ... ok
+test snake::tests::test17 ... ok
+test snake::tests::test18 ... ok
+test snake::tests::test19 ... ok
+test snake::tests::test2 ... ok
+test snake::tests::test20 ... ok
+test snake::tests::test21 ... ok
+test snake::tests::test22 ... ok
+test snake::tests::test23 ... ok
+test snake::tests::test24 ... ok
+test snake::tests::test25 ... ok
+test snake::tests::test3 ... ok
+test snake::tests::test4 ... ok
+test snake::tests::test5 ... ok
+test snake::tests::test6 ... ok
+test snake::tests::test7 ... ok
+test snake::tests::test8 ... ok
+test snake::tests::test9 ... ok
+test title::tests::test1 ... ok
+test title::tests::test10 ... ok
+test title::tests::test2 ... ok
+test title::tests::test3 ... ok
+test title::tests::test4 ... ok
+test title::tests::test5 ... ok
+test title::tests::test6 ... ok
+test title::tests::test7 ... ok
+test title::tests::test8 ... ok
+test train::tests::test1 ... ok
+test title::tests::test9 ... ok
+test train::tests::test10 ... ok
+test train::tests::test11 ... ok
+test train::tests::test12 ... ok
+test train::tests::test13 ... ok
+test train::tests::test14 ... ok
+test train::tests::test16 ... ok
+test train::tests::test17 ... ok
+test train::tests::test18 ... ok
+test train::tests::test19 ... ok
+test train::tests::test2 ... ok
+test train::tests::test20 ... ok
+test train::tests::test22 ... ok
+test train::tests::test23 ... ok
+test train::tests::test24 ... ok
+test train::tests::test25 ... ok
+test train::tests::test3 ... ok
+test train::tests::test4 ... ok
+test train::tests::test21 ... ok
+test train::tests::test5 ... ok
+test train::tests::test6 ... ok
+test train::tests::test7 ... ok
+test train::tests::test8 ... ok
+test train::tests::test9 ... ok
+test upper_camel::tests::test1 ... ok
+test upper_camel::tests::test10 ... ok
+test upper_camel::tests::test2 ... ok
+test upper_camel::tests::test3 ... ok
+test upper_camel::tests::test4 ... ok
+test upper_camel::tests::test5 ... ok
+test upper_camel::tests::test6 ... ok
+test upper_camel::tests::test7 ... ok
+test upper_camel::tests::test8 ... ok
+test upper_camel::tests::test9 ... ok
+
+failures:
+
+---- kebab::tests::test10 stdout ----
+
+thread 'kebab::tests::test10' (22668365) panicked at src/kebab.rs:70:5:
+assertion `left == right` failed
+  left: "xml_http_request"
+ right: "xml-http-request"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- kebab::tests::test11 stdout ----
+
+thread 'kebab::tests::test11' (22668368) panicked at src/kebab.rs:71:5:
+assertion `left == right` failed
+  left: "ل\u{650}ن\u{64e}ذ\u{652}ه\u{64e}ب\u{652}_إ\u{650}ل\u{64e}ى_الس\u{651}\u{650}ي\u{652}ن\u{64e}م\u{64e}ا"
+ right: "ل\u{650}ن\u{64e}ذ\u{652}ه\u{64e}ب\u{652}-إ\u{650}ل\u{64e}ى-الس\u{651}\u{650}ي\u{652}ن\u{64e}م\u{64e}ا"
+
+---- kebab::tests::test1 stdout ----
+
+thread 'kebab::tests::test1' (22668364) panicked at src/kebab.rs:61:5:
+assertion `left == right` failed
+  left: "camel_case"
+ right: "camel-case"
+
+---- kebab::tests::test2 stdout ----
+
+thread 'kebab::tests::test2' (22668371) panicked at src/kebab.rs:62:5:
+assertion `left == right` failed
+  left: "this_is_human_case"
+ right: "this-is-human-case"
+
+---- kebab::tests::test3 stdout ----
+
+thread 'kebab::tests::test3' (22668372) panicked at src/kebab.rs:63:5:
+assertion `left == right` failed
+  left: "mixed_up_camel_case_with_some_spaces"
+ right: "mixed-up-camel-case-with-some-spaces"
+
+---- kebab::tests::test4 stdout ----
+
+thread 'kebab::tests::test4' (22668373) panicked at src/kebab.rs:64:5:
+assertion `left == right` failed
+  left: "mixed_up_snake_case_with_some_spaces"
+ right: "mixed-up-snake-case-with-some-spaces"
+
+---- kebab::tests::test5 stdout ----
+
+thread 'kebab::tests::test5' (22668374) panicked at src/kebab.rs:65:5:
+assertion `left == right` failed
+  left: "kebab_case"
+ right: "kebab-case"
+
+---- kebab::tests::test6 stdout ----
+
+thread 'kebab::tests::test6' (22668375) panicked at src/kebab.rs:66:5:
+assertion `left == right` failed
+  left: "shouty_snake_case"
+ right: "shouty-snake-case"
+
+---- kebab::tests::test7 stdout ----
+
+thread 'kebab::tests::test7' (22668376) panicked at src/kebab.rs:67:5:
+assertion `left == right` failed
+  left: "snake_case"
+ right: "snake-case"
+
+---- kebab::tests::test8 stdout ----
+
+thread 'kebab::tests::test8' (22668377) panicked at src/kebab.rs:68:5:
+assertion `left == right` failed
+  left: "this_contains_all_kinds_of_word_boundaries"
+ right: "this-contains-all-kinds-of-word-boundaries"
+
+---- kebab::tests::test9 stdout ----
+
+thread 'kebab::tests::test9' (22668378) panicked at src/kebab.rs:69:5:
+assertion `left == right` failed
+  left: "xσxς_baﬄe"
+ right: "xσxς-baﬄe"
+
+
+failures:
+    kebab::tests::test1
+    kebab::tests::test10
+    kebab::tests::test11
+    kebab::tests::test2
+    kebab::tests::test3
+    kebab::tests::test4
+    kebab::tests::test5
+    kebab::tests::test6
+    kebab::tests::test7
+    kebab::tests::test8
+    kebab::tests::test9
+
+test result: FAILED. 101 passed; 11 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--lib`

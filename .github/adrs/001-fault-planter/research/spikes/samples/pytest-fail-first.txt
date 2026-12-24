@@ -1,0 +1,80 @@
+# project: iniconfig 3ea727e; version: pytest 9.1.1, Python 3.13.6
+# fault: src/iniconfig/_parse.py, sed 's/COMMENTCHARS = "#;"/COMMENTCHARS = "#"/'
+# command: PYTHONPATH=src python3 -m pytest -p no:cacheprovider testing/test_iniconfig.py -x
+# exit status: 1
+
+============================= test session starts ==============================
+platform darwin -- Python 3.13.6, pytest-9.1.1, pluggy-1.6.0
+rootdir: BOX/src
+configfile: pyproject.toml
+plugins: asyncio-1.4.0, logfire-4.37.0, anyio-4.13.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 90 items
+
+testing/test_iniconfig.py .....F
+
+=================================== FAILURES ===================================
+___________________________ test_tokenize[comment2] ____________________________
+
+input = '; comment', expected = []
+
+    def test_tokenize(input: str, expected: list[PL]) -> None:
+>       parsed = parse(input)
+                 ^^^^^^^^^^^^
+
+testing/test_iniconfig.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+testing/test_iniconfig.py:75: in parse
+    return parse_lines("sample", input.splitlines(True))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/iniconfig/_parse.py:100: in parse_lines
+    name, data = _parseline(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = 'sample', line = '; comment', lineno = 0, strip_inline_comments = False
+strip_section_whitespace = False
+
+    def _parseline(
+        path: str,
+        line: str,
+        lineno: int,
+        strip_inline_comments: bool,
+        strip_section_whitespace: bool,
+    ) -> tuple[str | None, str | None]:
+        # blank lines
+        if iscommentline(line):
+            line = ""
+        else:
+            line = line.rstrip()
+        if not line:
+            return None, None
+        # section
+        if line[0] == "[":
+            realline = line
+            for c in COMMENTCHARS:
+                line = line.split(c)[0].rstrip()
+            if line[-1] == "]":
+                section_name = line[1:-1]
+                # Optionally strip whitespace from section name (issue #4)
+                if strip_section_whitespace:
+                    section_name = section_name.strip()
+                return section_name, None
+            return None, realline.strip()
+        # value
+        elif not line[0].isspace():
+            try:
+                name, value = line.split("=", 1)
+                if ":" in name:
+                    raise ValueError()
+            except ValueError:
+                try:
+                    name, value = line.split(":", 1)
+                except ValueError:
+>                   raise ParseError(path, lineno, f"unexpected line: {line!r}") from None
+E                   iniconfig.exceptions.ParseError: sample:1: unexpected line: '; comment'
+
+src/iniconfig/_parse.py:157: ParseError
+=========================== short test summary info ============================
+FAILED testing/test_iniconfig.py::test_tokenize[comment2] - iniconfig.excepti...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+========================= 1 failed, 5 passed in 0.09s ==========================

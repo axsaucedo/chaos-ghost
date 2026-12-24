@@ -1,0 +1,15 @@
+# project: cram d245cca; version: cram d245cca, Python 3.13.6
+# command: PYTHON=python3 PYTHONPATH=$PWD scripts/cram -v tests/[!i]*.t
+# exit status: 0
+
+tests/config.t: passed
+tests/debug.t: passed
+tests/dist.t: skipped
+tests/doctest.t: passed
+tests/encoding.t: passed
+tests/pep8.t: skipped
+tests/pyflakes.t: skipped
+tests/test.t: passed
+tests/usage.t: passed
+tests/xunit.t: passed
+# Ran 10 tests, 3 skipped, 0 failed.

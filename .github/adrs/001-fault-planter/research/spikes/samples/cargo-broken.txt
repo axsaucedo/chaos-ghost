@@ -1,0 +1,19 @@
+# project: heck 1facf09; version: cargo 1.95.0 (f2d3ce0bd 2026-03-21)
+# fault: src/kebab.rs, sed 's/write!(f, "-")/write!(f, "-"/'
+# command: cargo test
+# exit status: 101
+
+   Compiling heck v0.5.0 (BOX/src)
+error: mismatched closing delimiter: `}`
+  --> src/kebab.rs:44:18
+   |
+43 |     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+   |                                                          - closing delimiter possibly meant for this
+44 |         transform(self.0.as_ref(), lowercase, |f| write!(f, "-", f)
+   |                  ^ unclosed delimiter
+45 |     }
+   |     ^ mismatched closing delimiter
+
+error: could not compile `heck` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `heck` (lib test) due to 1 previous error

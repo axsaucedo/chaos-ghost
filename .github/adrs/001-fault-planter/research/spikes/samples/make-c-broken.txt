@@ -1,0 +1,18 @@
+# project: jsmn 25647e6; version: Apple clang version 21.0.0 (clang-2100.5.3.3)
+# fault: jsmn.h, sed 's/return JSMN_ERROR_PART;/return JSMN_ERROR_PART/'
+# command: make test
+# exit status: 2
+
+cc   test/tests.c -o test/test_default
+In file included from test/tests.c:7:
+In file included from test/testutil.h:4:
+test/../jsmn.h:262:25: error: expected ';' after return statement
+  262 |   return JSMN_ERROR_PART
+      |                         ^
+      |                         ;
+test/../jsmn.h:447:31: error: expected ';' after return statement
+  447 |         return JSMN_ERROR_PART
+      |                               ^
+      |                               ;
+2 errors generated.
+make: *** [test_default] Error 1

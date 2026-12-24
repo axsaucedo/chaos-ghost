@@ -1,0 +1,27 @@
+# project: cram d245cca; version: cram d245cca, Python 3.13.6
+# command: PYTHON=python3 PYTHONPATH=$PWD scripts/cram -v tests/interactive.t tests/usage.t
+# exit status: 1
+
+tests/interactive.t: failed
+--- tests/interactive.t
++++ tests/interactive.t.err
+@@ -88,7 +88,7 @@
+      
+      \d (re)
+   Accept this change? [yN] y
+-  patching file examples/fail.t
++  patching file 'examples/fail.t'
+   
+   # Ran 1 tests, 0 skipped, 1 failed.
+   [1]
+@@ -220,7 +220,7 @@
+   +  foo
+      
+      \d (re)
+-  Accept this change? [yN] Accept this change? [yN] patching file examples/fail.t
++  Accept this change? [yN] Accept this change? [yN] patching file 'examples/fail.t'
+   examples/fail.t: merged output
+   # Ran 1 tests, 0 skipped, 1 failed.
+   [1]
+tests/usage.t: passed
+# Ran 2 tests, 0 skipped, 1 failed.

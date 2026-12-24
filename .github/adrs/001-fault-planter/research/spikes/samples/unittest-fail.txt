@@ -1,0 +1,28 @@
+# project: mypy_extensions df7b705; version: unittest, Python 3.13.6
+# fault: mypy_extensions.py, sed 's/kwargs.pop('total', True)/kwargs.pop('total', False)/'
+# command: python3 -m unittest discover tests
+# exit status: 1
+
+....FF......
+======================================================================
+FAIL: test_basics_iterable_syntax (testextensions.TypedDictTests.test_basics_iterable_syntax)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "BOX/src/tests/testextensions.py", line 66, in test_basics_iterable_syntax
+    self.assertEqual(Emp.__total__, True)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False != True
+
+======================================================================
+FAIL: test_basics_keywords_syntax (testextensions.TypedDictTests.test_basics_keywords_syntax)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "BOX/src/tests/testextensions.py", line 82, in test_basics_keywords_syntax
+    self.assertEqual(Emp.__total__, True)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False != True
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.004s
+
+FAILED (failures=2)
