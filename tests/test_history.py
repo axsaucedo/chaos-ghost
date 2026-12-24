@@ -105,7 +105,7 @@ class Past(History):
         self.commit(project, 'fix many lines', {'many.py': 'y = 2\n' * 50})
         lines = self.tool(project, '--check', 'true', '--count', '8')[1].split('\n')
         self.assertLess(max(map(len, lines)), 210)
-        shown = [line[:4] + line[line.index('a" ') + 2:line.index(' "b')] for line in lines if 'a" ' in line and ' "b' in line]
+        shown = [line[:4] + line[line.index('a" ') + 3:line.index(' "b')] for line in lines if 'a" ' in line and ' "b' in line]
         # Three changes are planted beside the removed line, and the last pair is from the diff.
         self.assertEqual(sorted(shown[:6]), sorted(['  - + 7 +'] * 3 + ['  + - 7 +', '  + + 7 -', '  + + 8 +']))
         self.assertEqual(shown[6:], ['  -.+ 7 +', '  +.+ 1 +'])
