@@ -1,0 +1,6 @@
+# Learnings: gates
+
+- 2026-12-24. Gate 1. 13 of the 16 holdouts for intents 1, 2, 3, 8 and 12 pass. The other 3 need check names (phase 2) or the budget (phase 4), and show no wrong outcome. The holdouts always pass `--record`, so until phase 4 they run on a scratch copy whose parser ignores that option.
+- 2026-12-24. The holdout worker had to guess at four points that the ADR left open. They are now written there, because a builder judged by an unwritten rule can only fail by luck.
+- 2026-12-24. A holdout worker can prove its checks before the program exists: it wrote a throwaway stand-in, saw all 35 pass, and put 11 errors into it, of which 10 were noticed.
+- 2026-12-24. A project with a folder named `test` needs `.PHONY: test`. Without it `make test` does nothing and passes.
