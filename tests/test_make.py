@@ -1,0 +1,44 @@
+"""The make targets that guard the repository."""
+import os, shutil, subprocess
+
+from tests.common import ROOT, Case
+
+
+class Lint(Case):
+    source = 'own rule'  # FORBIDDEN.md
+
+    def lint(self, line):
+        with open(self.dir + '/fault_planter/extra.py', 'w') as f:
+            f.write(line + '\n')
+        done = subprocess.run(['make', '-s', 'lint'], cwd=self.dir, capture_output=True, text=True)
+        return done.returncode == 0, done.stdout
+
+    def test_lint_finds_what_is_forbidden(self):
+        for name in 'fault_planter', 'tests':
+            shutil.copytree(f'{ROOT}/{name}', f'{self.dir}/{name}')
+        for name in 'Makefile', 'FORBIDDEN.md':
+            shutil.copy(f'{ROOT}/{name}', self.dir)
+        self.assertEqual(self.lint('import json')[0], True)
+        for line, reason in (('import requests', 'requests is not in'), ('from yaml import load', 'yaml is not in'),
+                             ('import mutmut', 'mutmut is forbidden'), ('import cosmic_ray', 'cosmic-ray is forbidden'),
+                             ("PROGRAM = ['cargo', 'mutants']; X = 'cargo-mutants --json'", 'cargo-mutants is forbidden'),
+                             ("X = '/usr/bin/pit'", 'pit is forbidden')):
+            clean, output = self.lint(line)
+            self.assertFalse(clean, line)
+            self.assertIn(reason, output)
+
+
+class Count(Case):
+    source = 'real program'  # git, with commits made here
+
+    def test_count_tells_product_checks_and_records_apart(self):
+        project = self.project({'README.md': 'x', 'fault_planter/a.py': ''})
+        shutil.copy(ROOT + '/Makefile', project)
+        for path in 'fault_planter/a.py', 'tests/a.py', 'examples/README.md', 'holdout/a.py', 'docs/a.md', 'other.txt':
+            os.makedirs(os.path.dirname(f'{project}/{path}') or project, exist_ok=True)
+            with open(f'{project}/{path}', 'a') as f:
+                f.write('more\n')
+            self.git(project, 'add', path)
+            self.git(project, 'commit', '-q', '-m', path)
+        output = subprocess.run(['make', '-s', 'count'], cwd=project, capture_output=True, text=True).stdout
+        self.assertEqual(output.split(), ['product', '2', 'checks', '3', 'records', '2'])
