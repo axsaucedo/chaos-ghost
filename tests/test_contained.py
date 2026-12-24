@@ -211,7 +211,9 @@ class Refused(Case):
         self.assertIn('is not a folder', self.refused(self.dir + '/none'))
         self.assertIn('not the top folder', self.refused(project + '/sub'))
         self.assertIn('fails on the clean project', self.refused(project, '--check', 'echo why; false'))
-        self.assertIn('why', self.refused(project, '--check', 'echo why; false'))
+        self.assertIn(os.path.realpath(project) + ' is', self.refused(project + '/sub'))
+        for words in 'why', '--check gives another command', 'the network is closed except in --setup':
+            self.assertIn(words, self.refused(project, '--check', 'echo why; false'))
         self.assertIn('setup fails', self.refused(project, '--setup', 'false', '--check', 'true'))
         self.assertIn('NAME=VALUE', self.refused(project, '--env', 'x'))
         self.assertIn('inside the project', self.tool(project, env={'TMPDIR': project + '/sub'})[2])
