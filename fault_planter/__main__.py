@@ -1,5 +1,5 @@
 """python3 -m fault_planter PROJECT [options]"""
-import argparse, os, shlex, signal, sys, time, traceback
+import argparse, os, re, shlex, signal, sys, time, traceback
 
 from . import budget, faults, history, naming, record, reporting, running
 from .running import Stop
@@ -64,6 +64,10 @@ def clean_build(box, command, clock):
     return limit_for(took)
 
 
+# Make before 4.0 opens the name with a backtick. In the sandbox Apple's make first complains about a cache.
+NO_WORK = re.compile(r"(?:g?make(?:\[\d+\])?: (?:error: couldn't create cache file .*|Nothing to be done for .*|['`].*' is up to date\.)\s*)+")
+
+
 def clean_check(box, command, known, limit):
     """A named check may fail on the clean project. A failure without a name leaves nothing to compare with."""
     code, took, output = running.run(box, command, limit)
@@ -72,6 +76,9 @@ def clean_check(box, command, known, limit):
     names = {} if code is None else naming.read(output)
     if code != 0 and not any(names.values()):
         raise Stop(f'the check fails on the clean project, and names no check that fails: {command}\n{tail(output)}')
+    # Only the first run tells. After it a stamp file can be up to date until a fault is newer.
+    if code == 0 and not known['runs'][command] and NO_WORK.fullmatch(output.strip()):
+        raise Stop(f'no check ran, --check gives another command: {command}\n{tail(output)}')
     naming.learn_clean(known, command, names)
     return code, took
 
