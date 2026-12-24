@@ -31,11 +31,13 @@ def read(output):
 def nothing_known():
     """What the runs tell about the checks. A key is a command and a name."""
     return {'runs': collections.Counter(), 'failed': collections.Counter(), 'flaky': set(),
-            'confirmed': collections.Counter()}
+            'names_passes': set(), 'confirmed': collections.Counter()}
 
 
 def learn_clean(known, command, names):
     known['runs'][command] += 1
+    if not all(names.values()):
+        known['names_passes'].add(command)
     for name, failed in names.items():
         known['failed'][command, name] += failed
 

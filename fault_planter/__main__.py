@@ -182,6 +182,10 @@ def measure(args, box, base):
     checks = naming.table(known, done, [fix for fix in past if fix['files']])
     notes += [f'no check names found, results are per command: {command}' for command in args.check
               if command not in {check['command'] for check in checks}]
+    notes += [f'checks that never catch a fault cannot be listed, because only failing checks are named: {command}. A verbose '
+              'flag names them, for example --env GOFLAGS=-v or --env PYTEST_ADDOPTS=-v' for command in args.check
+              if command not in known['names_passes'] and any(
+                  check['command'] == command and (command, check['name']) not in known['failed'] for check in checks)]
     if checks:
         notes.append('a runner that stops early hides catches, so a check that caught none here may still notice a fault')
     notes += [f'{what} failed once and passed the second time, with no check named' for what in
