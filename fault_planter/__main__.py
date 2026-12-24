@@ -1,7 +1,7 @@
 """python3 -m fault_planter PROJECT [options]"""
-import argparse, os, signal, sys, traceback
+import argparse, os, shlex, signal, sys, traceback
 
-from . import running
+from . import faults, reporting, running
 from .running import Stop
 
 
@@ -25,13 +25,16 @@ def options():
                                      'faults in a copy of a project and counts how many its own checks catch.')
     parser.add_argument('project', metavar='PROJECT', help='the top folder of a git repository')
     parser.add_argument('--check', metavar='CMD', action='append', help='a check command, may be repeated (make test)')
+    parser.add_argument('--build', metavar='CMD', help='builds the product and its tests (by language)')
     parser.add_argument('--setup', metavar='CMD', help='runs once in the clean copy, with the network open')
     parser.add_argument('--env', metavar='NAME=VALUE', type=variable, action='append', default=[],
                         help='passed to every command, may be repeated')
     parser.add_argument('--count', metavar='N', type=whole, help='at most N planted faults (no limit)')
+    parser.add_argument('--seed', metavar='N', type=int, default=1, help='repeats a sample (1)')
+    parser.add_argument('--json', action='store_true', help='JSON on standard output')
     parser.add_argument('--no-sandbox', action='store_true', help='runs without containment')
     args = parser.parse_args()
-    args.check = args.check or ['make test']
+    args.check = list(dict.fromkeys(args.check or ['make test']))
     return args
 
 
@@ -43,7 +46,52 @@ def clean_run(box, command, what):
     code, took, output = running.run(box, command)
     if code != 0:
         raise Stop(f'the {what} fails on the clean project: {command}\n{tail(output)}')
-    return took
+    return limit_for(took)
+
+
+def limit_for(took):
+    return 5 * took + 10
+
+
+def attempt(box, command, limit):
+    """The exit status, or None after two runs that were too long. On a busy machine the first may be bad luck."""
+    code = running.run(box, command, limit)[0]
+    return running.run(box, command, 2 * limit)[0] if code is None else code
+
+
+def builders(args, box, by_file):
+    """The build command for each file with its time limit, and notes on the languages that have none."""
+    if args.build:
+        limit = clean_run(box, args.build, 'build')
+        return {path: (args.build, limit) for path in by_file}, []
+    found, notes = {}, []
+    for name, (*_, build) in faults.LANGUAGES.items():
+        files = [path for path in by_file if faults.language(path) == name]
+        if not files:
+            continue
+        why = 'there is no usual build command'
+        if build:
+            say(f'clean build: {name}')
+            code, took, _ = running.run(box, build.format(files=shlex.join(files)))
+            if code == 0:
+                found |= {path: (build.format(files=shlex.quote(path)), limit_for(took)) for path in files}
+                continue
+            why = f'"{build.format(files="FILE")}" fails on the clean project'
+        notes.append(f'{name}: faults that do not build are counted as caught, give --build ({why})')
+    return found, notes
+
+
+def try_fault(box, build, limits, fault, clean):
+    """Plants one fault, works out what the commands say, and puts the file back."""
+    running.put(box, {fault['file']: (fault['content'], clean[fault['file']][1])})
+    codes = {}
+    if build and attempt(box, *build) != 0:
+        outcome = 'invalid'
+    else:
+        codes = {command: attempt(box, command, limit) for command, limit in limits.items()}
+        outcome = 'caught' if any(codes.values()) else 'timeout' if None in codes.values() else 'missed'
+    running.put_back(box, clean)
+    return fault | {'outcome': outcome, 'checks': [], 'commands': [command for command, code in codes.items() if code]}
 
 
 def measure(args, box):
@@ -54,12 +102,33 @@ def measure(args, box):
         if code != 0:
             raise Stop(f'the setup fails: {args.setup}\n{tail(output)}')
     clean = {name: kept for name in box['tracked'] if (kept := running.state(box, name))}
+    by_file, notes = faults.find(clean)
+    build, more = builders(args, box, by_file)
+    limits = {}
     for command in args.check:
         for turn in range(3):
             say(f'clean run {turn + 1} of 3: {command}')
-            clean_run(box, command, 'check')
+            limits[command] = max(limits.get(command, 0), clean_run(box, command, 'check'))
     running.put_back(box, clean)
-    raise Stop('no valid fault')
+    order = faults.in_rounds(by_file, args.seed)
+    places = len(order)
+    order = order[:args.count]
+    done = []
+    for number, fault in enumerate(order, 1):
+        done.append(try_fault(box, build.get(fault['file']), limits, fault, clean))
+        say(f"{number} of {len(order)} {done[-1]['outcome']} {fault['file']}:{fault['line']}")
+    if done:
+        for command in args.check:
+            say(f'clean run after the last fault: {command}')
+            clean_run(box, command, 'check')
+    notes += more + ['the number shows whether the checks react to a change, not whether their expected answers are right',
+                     'each file gets equal turns, so this is the rate of the sample and not of the project']
+    if any(faults.language(path) == 'Python' for path in by_file):
+        notes.append('Python: a fault that fails only at run time, such as an unknown name, counts as caught')
+    if not box['sandbox']:
+        notes.append('the commands ran without a sandbox')
+    return {'summary': reporting.summary(done, places, args.seed), 'faults': done, 'past': [], 'checks': [],
+            'notes': notes}
 
 
 def main():
@@ -90,7 +159,11 @@ def main():
                 say('  ' + path)
     if changed:
         raise Stop('the project changed during the run')
-    return result
+    status = result['summary']['exit']
+    if status == 2:
+        raise Stop('no valid fault' + (f", all {len(result['faults'])} do not build" if result['faults'] else ''))
+    print(reporting.as_json(result) if args.json else reporting.as_text(result, args.check))
+    return status
 
 
 def interrupt(*_):
