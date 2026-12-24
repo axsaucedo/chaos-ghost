@@ -1,7 +1,7 @@
 """python3 -m fault_planter PROJECT [options]"""
 import argparse, os, shlex, signal, sys, traceback
 
-from . import faults, reporting, running
+from . import faults, naming, reporting, running
 from .running import Stop
 
 
@@ -42,10 +42,20 @@ def tail(output):
     return '\n'.join('  ' + line for line in output.strip().splitlines()[-20:])
 
 
-def clean_run(box, command, what):
+def clean_build(box, command):
     code, took, output = running.run(box, command)
     if code != 0:
-        raise Stop(f'the {what} fails on the clean project: {command}\n{tail(output)}')
+        raise Stop(f'the build fails on the clean project: {command}\n{tail(output)}')
+    return limit_for(took)
+
+
+def clean_check(box, command, known):
+    """A named check may fail on the clean project. A failure without a name leaves nothing to compare with."""
+    code, took, output = running.run(box, command)
+    names = {} if code is None else naming.read(output)
+    if code != 0 and not any(names.values()):
+        raise Stop(f'the check fails on the clean project, and names no check that fails: {command}\n{tail(output)}')
+    naming.learn_clean(known, command, names)
     return limit_for(took)
 
 
@@ -54,15 +64,19 @@ def limit_for(took):
 
 
 def attempt(box, command, limit):
-    """The exit status, or None after two runs that were too long. On a busy machine the first may be bad luck."""
-    code = running.run(box, command, limit)[0]
-    return running.run(box, command, 2 * limit)[0] if code is None else code
+    """The exit status, or None after two runs that were too long, and the named checks.
+
+    On a busy machine the first may be bad luck."""
+    code, _, output = running.run(box, command, limit)
+    if code is None:
+        code, _, output = running.run(box, command, 2 * limit)
+    return code, {} if code is None else naming.read(output)
 
 
 def builders(args, box, by_file):
     """The build command for each file with its time limit, and notes on the languages that have none."""
     if args.build:
-        limit = clean_run(box, args.build, 'build')
+        limit = clean_build(box, args.build)
         return {path: (args.build, limit) for path in by_file}, []
     found, notes = {}, []
     for name, (*_, build) in faults.LANGUAGES.items():
@@ -81,17 +95,30 @@ def builders(args, box, by_file):
     return found, notes
 
 
-def try_fault(box, build, limits, fault, clean):
-    """Plants one fault, works out what the commands say, and puts the file back."""
-    running.put(box, {fault['file']: (fault['content'], clean[fault['file']][1])})
-    codes = {}
-    if build and attempt(box, *build) != 0:
-        outcome = 'invalid'
-    else:
-        codes = {command: attempt(box, command, limit) for command, limit in limits.items()}
-        outcome = 'caught' if any(codes.values()) else 'timeout' if None in codes.values() else 'missed'
+def try_fault(box, build, limits, fault, clean, known):
+    """Plants one fault, runs the commands, and puts the file back."""
+    planted = {fault['file']: (fault['content'], clean[fault['file']][1])}
+    running.put(box, planted)
+    runs = {}
+    if not build or attempt(box, *build)[0] == 0:
+        for command, limit in limits.items():
+            runs[command] = [attempt(box, command, limit)]
+            caught, names = naming.noticed(known, command, runs[command][0])
+            if caught and not naming.believed(known, command, names):
+                running.put_back(box, clean | planted)
+                runs[command].append(attempt(box, command, limit))
+                if runs[command][1][0] is not None:
+                    naming.learn_again(known, command, runs[command][0][1], runs[command][1][1])
     running.put_back(box, clean)
-    return fault | {'outcome': outcome, 'checks': [], 'commands': [command for command, code in codes.items() if code]}
+    # Only the names that failed are needed later, and a long run of a large suite would fill the memory.
+    return fault | {'runs': {command: [(code, {name: True for name, failed in names.items() if failed})
+                                       for code, names in tries] for command, tries in runs.items()}}
+
+
+def settle(fault, known):
+    """Works the outcome out from the runs. It can change when a check turns out flaky later."""
+    outcome, checks, commands, gone = naming.outcome(known, fault['runs']) if fault['runs'] else ('invalid', [], [], False)
+    return fault | {'outcome': outcome, 'checks': checks, 'commands': commands, 'gone': gone}
 
 
 def measure(args, box):
@@ -104,30 +131,38 @@ def measure(args, box):
     clean = {name: kept for name in box['tracked'] if (kept := running.state(box, name))}
     by_file, notes = faults.find(clean)
     build, more = builders(args, box, by_file)
-    limits = {}
+    limits, known = {}, naming.nothing_known()
     for command in args.check:
         for turn in range(3):
             say(f'clean run {turn + 1} of 3: {command}')
-            limits[command] = max(limits.get(command, 0), clean_run(box, command, 'check'))
+            limits[command] = max(limits.get(command, 0), clean_check(box, command, known))
     running.put_back(box, clean)
     order = faults.in_rounds(by_file, args.seed)
     places = len(order)
     order = order[:args.count]
     done = []
     for number, fault in enumerate(order, 1):
-        done.append(try_fault(box, build.get(fault['file']), limits, fault, clean))
+        done.append(settle(try_fault(box, build.get(fault['file']), limits, fault, clean, known), known))
         say(f"{number} of {len(order)} {done[-1]['outcome']} {fault['file']}:{fault['line']}")
     if done:
         for command in args.check:
             say(f'clean run after the last fault: {command}')
-            clean_run(box, command, 'check')
+            clean_check(box, command, known)
+    done = [settle(fault, known) for fault in done]
+    checks = naming.table(known, done)
+    notes += [f'no check names found, results are per command: {command}' for command in args.check
+              if command not in {check['command'] for check in checks}]
+    if checks:
+        notes.append('a runner that stops early hides catches, so a check that caught none here may still notice a fault')
+    notes += [f"{fault['file']}:{fault['line']} {fault['id']} failed once and passed the second time, with no check named"
+              for fault in done if fault['gone']]
     notes += more + ['the number shows whether the checks react to a change, not whether their expected answers are right',
                      'each file gets equal turns, so this is the rate of the sample and not of the project']
     if any(faults.language(path) == 'Python' for path in by_file):
         notes.append('Python: a fault that fails only at run time, such as an unknown name, counts as caught')
     if not box['sandbox']:
         notes.append('the commands ran without a sandbox')
-    return {'summary': reporting.summary(done, places, args.seed), 'faults': done, 'past': [], 'checks': [],
+    return {'summary': reporting.summary(done, places, args.seed), 'faults': done, 'past': [], 'checks': checks,
             'notes': notes}
 
 

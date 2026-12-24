@@ -10,6 +10,7 @@ PROFILE = """(version 1)
 (deny file-write*)
 (allow file-write* (subpath (param "BOX")) (literal "/dev/null") (literal "/dev/zero") (literal "/dev/dtracehelper") (regex #"^/dev/fd/"))
 (deny file-read* (subpath (param "PROJECT")))
+CLOSED(allow file-read* (subpath (param "BOX")))
 (deny signal)
 (allow signal (target same-sandbox))
 (deny appleevent-send)
@@ -54,6 +55,19 @@ def git(folder, *words):
     return os.fsdecode(done.stdout)
 
 
+def main_checkout(project):
+    """What git does not ignore in the main checkout of a linked worktree. An editable install that points there would
+    make every fault look missed. What git ignores stays open, since tools such as .venv are there."""
+    first, second, *_ = git(project, 'worktree', 'list', '--porcelain').split('\n')
+    main = os.path.realpath(first.removeprefix('worktree '))
+    if main == project or second == 'bare' or not os.path.lexists(main + '/.git'):
+        return []
+    names = git(main, 'ls-files', '-z', '--cached', '--others', '--exclude-standard').split('\0')
+    tops = [f'{main}/{top}' for top in sorted({name.split('/')[0] for name in names if name})]
+    # The sandbox looks at where a link leads, so closing the link itself does nothing.
+    return [top for top in tops if not os.path.islink(top)]
+
+
 def commands_env(home, tmp, extra):
     """Only what a toolchain needs, so no token of the user reaches faulty code."""
     real = os.path.expanduser('~')
@@ -77,6 +91,7 @@ def make_box(project, extra_env, sandbox):
     box = {'path': path, 'src': path + '/src', 'project': project, 'sandbox': sandbox,
            'env': commands_env(path + '/home', path + '/tmp', extra_env)}
     try:
+        box['closed'] = main_checkout(project) if sandbox else []
         os.mkdir(path + '/home')
         os.mkdir(path + '/tmp')
         shutil.copytree(project, box['src'], symlinks=True, ignore=not_copied)
@@ -130,8 +145,11 @@ def run(box, command, limit=None, network=False):
     words = ['/bin/sh', '-c', command]
     if box['sandbox']:
         profile = ''.join(line for line in PROFILE.splitlines(True) if not (network and 'network' in line))
+        closed = {f'CLOSED{number}': path for number, path in enumerate(box['closed'])}
+        profile = profile.replace('CLOSED', ''.join(f'(deny file-read* (subpath (param "{key}")))\n' for key in closed))
         words = ['/usr/bin/sandbox-exec', '-p', profile, '-D', 'BOX=' + box['path'],
-                 '-D', 'PROJECT=' + box['project'], *words]
+                 '-D', 'PROJECT=' + box['project'],
+                 *[word for key, path in closed.items() for word in ('-D', f'{key}={path}')], *words]
     start = time.monotonic()
     with tempfile.TemporaryFile() as out:
         process = subprocess.Popen(['nice', *words], cwd=box['src'], env=box['env'], stdin=subprocess.DEVNULL,
@@ -179,15 +197,16 @@ def prove_sandbox(box):
     """Tries a forbidden write and a forbidden read, because a profile that looks right can still be wrong."""
     outside = tempfile.mkdtemp(prefix='fp-', dir=os.path.dirname(box['path']))
     try:
-        box['env'] |= {'FP_OUT': outside, 'FP_PROJECT': box['project']}
+        box['env'] |= {'FP_OUT': outside, 'FP_PROJECT': box['project'], 'FP_MAIN': (box['closed'] or [box['project']])[-1]}
         output = run(box, 'echo works > "$TMPDIR/probe" && cat "$TMPDIR/probe"; echo x > "$FP_OUT/probe"; '
-                          'ls "$FP_PROJECT" && echo leaks')[2]
+                          'ls "$FP_PROJECT" && echo leaks; ls "$FP_MAIN" && echo leaks')[2]
         if 'works' not in output.splitlines():
             raise Stop(f'the sandbox does not start here: {output.strip()}')
         if os.listdir(outside) or 'leaks' in output.splitlines():
             raise Stop('the sandbox does not hold: a forbidden write or read worked')
     finally:
-        del box['env']['FP_OUT'], box['env']['FP_PROJECT']
+        for name in 'FP_OUT', 'FP_PROJECT', 'FP_MAIN':
+            del box['env'][name]
         shutil.rmtree(outside)
 
 

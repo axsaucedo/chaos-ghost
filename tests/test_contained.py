@@ -131,7 +131,32 @@ class Copy(Case):
             f.write('x = 1\n')
         self.git(linked, 'add', '-A')
         self.git(linked, 'commit', '-q', '-m', 'on the side')
-        self.clean(linked, 'test -f side.py && git log --format=%s | grep "on the side"')
+        check = 'test -f side.py && git log --format=%s | grep "on the side"'
+        self.clean(linked, check)
+        # A bare repository in .git has worktrees and no main checkout.
+        bare = self.dir + '/bare/.git'
+        self.git(main, 'clone', '-q', '--bare', main, bare)
+        self.git(bare, 'worktree', 'add', '-q', self.dir + '/bare/side', 'side')
+        self.clean(self.dir + '/bare/side', check)
+
+    def test_a_linked_worktree_cannot_read_the_main_checkout(self):
+        main = self.project({'lib/step.py': 'STEP = 1\n', '.gitignore': 'tools\nbox\ntrees\n'})
+        for folder in 'tools', 'box':
+            os.mkdir(f'{main}/{folder}')
+        with open(main + '/tools/hello', 'w') as f:
+            f.write('echo hello\n')
+        with open(main + '/lib/new.py', 'w') as f:
+            f.write('NEW = 1\n')
+        os.symlink('/etc/hosts', main + '/zlink')
+        # An editable install puts the main checkout on Python's path like this.
+        load = 'cd / && PYTHONPATH="$MAIN/lib" python3 -c "import step"'
+        reach = f'({load}) || cat "$MAIN/lib/step.py" || cat "$MAIN/lib/new.py"'
+        # Tools that git ignores there, and a temporary folder there, still work.
+        works = 'test "$(sh "$MAIN/tools/hello")" = hello && test -f lib/step.py && git status && touch "$TMPDIR/x"'
+        self.assertEqual(subprocess.run(['/bin/sh', '-c', load], env=os.environ | {'MAIN': main}).returncode, 0)
+        for linked, more in (self.dir + '/beside', {}), (main + '/trees/inside', {'TMPDIR': main + '/box'}):
+            self.git(main, 'worktree', 'add', '-q', '--detach', linked)
+            self.clean(linked, f'{works} && ! ( {reach} )', '--env', 'MAIN=' + main, env=more)
 
     def test_only_named_variables_reach_a_command(self):
         self.clean(self.project(ONE_FAULT), 'test -z "$NOT_GIVEN" && test "$GIVEN" = "a b=c"',
