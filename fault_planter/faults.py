@@ -36,10 +36,16 @@ TEST = {'test', 'tests', 'testing', 'testdata', 'spec', 'specs', 'fixture', 'fix
 NOT_SOURCE = {'docs', 'examples', 'benchmarks', 'vendor'}
 
 
+def hidden(path):
+    return any(folder.startswith('.') for folder in path.split('/')[:-1])
+
+
+def is_test(path):
+    return bool(TEST & set(re.split(r'[/._-]', path.lower()))) and not hidden(path)
+
+
 def is_source(path):
-    folders = path.split('/')[:-1]
-    return not (TEST & set(re.split(r'[/._-]', path.lower())) or NOT_SOURCE & set(folders)
-                or any(folder.startswith('.') for folder in folders))
+    return not (is_test(path) or hidden(path) or NOT_SOURCE & set(path.split('/')[:-1]))
 
 
 def language(path):
