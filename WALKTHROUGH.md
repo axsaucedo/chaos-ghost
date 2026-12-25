@@ -1,0 +1,164 @@
+# Walkthrough
+
+A tour of what exists and how to judge it. Every command was run on a fresh clone on 2026-12-25, on a busy Mac. Times are from there.
+
+## What it is
+
+fault-planter tells you how much your checks notice. It plants small known faults in a copy of your project, one at a time, runs your own checks on each, and counts how many they catch. It is for anyone who relies on checks written by agents, or by themselves, and wants to know where they are blind. It is checked against real programs: the same edits made by hand, git, the compilers, the test runners and the operating system.
+
+The number says whether your checks react to a change. It does not say whether they expect the right answer.
+
+## How it is built
+
+![Your project is copied into a sandbox, faults go in one by one, your checks run, and a judge fills the report and the record](docs/walkthrough/00-architecture.svg)
+
+*A drawing of the parts, not output of the program.*
+
+It is about 1,600 lines of Python with nothing installed. A run copies your project into a temporary folder. The fault finder reads its lines and its history, and puts one change at a time into the copy. The build command says whether the change is valid. Then your checks run in the copy, in a sandbox of macOS that can write only there. The judge compares each run with the clean runs and names the check that failed.
+
+State lives in two places: the marks in your own repository, if you make any, and one line for each run in a record outside it.
+
+Deliberately not there: a parser for each language, a service, a database, a pass mark, and any judgement by a model.
+
+## Set up
+
+You need macOS, Python 3.13, git, make, and a C compiler for step 15. `make setup` looks for the first ones.
+
+```sh
+git clone https://github.com/axsaucedo/fault-planter.git   # seconds
+cd fault-planter
+make setup                                                 # one second, prints: ready
+sh docs/walkthrough/demo.sh                                # two seconds
+```
+
+The last command makes two throwaway projects in `tmp/demo`: `shop`, a small Python shop with two past bugs, and `till`, a small C program. Run all steps from the folder `fault-planter` and in their order, because some build on the one before. To start again, run `demo.sh` again.
+
+## Feature tour
+
+### 1. See the look
+
+Nothing is planted here. It draws a recorded run on pflag, a public Go library, so it takes five seconds.
+
+```sh
+make look
+```
+
+![The progress of a recorded run, a box with two bars, and the first missed faults](docs/walkthrough/01-look.svg)
+
+*`make look`, terminal of 100 columns, no ph, first part. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+![The box in one flat purple, the colour that the shader of ph looks for](docs/walkthrough/02-look-in-a-pane.svg)
+
+*`make look` as it is in a pane of ph (`PH_PANE` is set), 100 columns, only the box and the first miss. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** the bars fill in a fifth of a second and stop. In a ph pane the box, the bars and the big figures glow and turn in colour, and green, amber and red do not.
+- **Broken:** flat purple in a ph pane with no light in it, or a line that is broken in two by the edge of the window.
+
+### 2. Count what the checks catch
+
+This is the whole idea. The tool copies the shop, runs its `make test` three times, then plants 21 small faults one after the other and runs the checks on each. It takes about 40 seconds.
+
+```sh
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl
+```
+
+![A list of faults with their outcome, and a live line with a bar of the time used](docs/walkthrough/03-live.svg)
+
+*The same command while it runs, 100 columns. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+![The report: caught 16 of 21, and the five misses with the line before and after](docs/walkthrough/04-report.svg)
+
+*The report of the same command, 100 columns, up to the past bugs. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** `caught 16 of 21`, and under it five misses, each with its file, line, and the change.
+- **Broken:** another number, or a fault listed as missed that `make -C tmp/demo/shop test` notices when you make the same change by hand.
+
+### 3. See which check caught what
+
+No new command. Scroll down in the report of step 2.
+
+```sh
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl
+```
+
+![Bars for each command and each check, with how many faults they caught](docs/walkthrough/05-checks.svg)
+
+*The end of the report of step 2, without the notes, 100 columns. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** `test_many` caught the most, with 9. `test_the_shop_is_there` caught none, because it only looks whether the file can be loaded.
+- **Broken:** that last test with a catch, or a test that is not in the list.
+
+### 4. Bring past bugs back
+
+The shop has fixed two bugs. This undoes each fix in the copy and looks whether today's checks notice. `--count 0` plants nothing else. About eight seconds.
+
+```sh
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --count 0 --past 5
+```
+
+![One of two past bugs is not noticed, with the diff that brought it back](docs/walkthrough/06-past-bugs.svg)
+
+*The report, 100 columns, up to the commands. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** the fix that came with a test is noticed, `1 of 1 with a test`. The other is not, and its diff shows `>= 5000` turned into `> 5000`.
+- **Broken:** both noticed, or both not.
+
+### 5. Close a miss
+
+Two of the five misses and the past bug say the same: nobody tests an order of exactly 50.00. Write that test and count again. About 40 seconds.
+
+```sh
+cat >> tmp/demo/shop/test_shop.py <<'END'
+
+
+class Edge(unittest.TestCase):
+    def test_exactly_50_00_ships_for_free(self):
+        self.assertEqual(shop.shipping(5000), 0)
+END
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl
+git -C tmp/demo/shop commit -q -a -m 'test the edge of free shipping'
+```
+
+![The new report with 18 of 21 caught, and a last line that compares it with the run before](docs/walkthrough/07-closed.svg)
+
+*The report after the new test, 100 columns. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** `caught 18 of 21`, both past bugs noticed, and a last line that says `was 16 of 21`. The change was not committed when it ran: the tool takes your files as they are.
+- **Broken:** still 16, or no comparison in the last line.
+
+## Try it on your own things
+
+Start with one small repository of yours whose checks take seconds, and with few faults:
+
+```sh
+python3 -m fault_planter ~/path/to/project --count 3 --past 3
+```
+
+- **It reads** the whole folder and its git history. It copies all of it, ignored files too, so a project with gigabytes of build output takes long and needs the room.
+- **It writes** a copy in your temporary folder, which it removes, and one line in `~/.local/state/fault-planter/record.jsonl`. It writes nothing into the project, and compares every file before and after.
+- **To undo it,** delete that line, or the file.
+- Your checks run for real. They cannot reach the network, but they can reach services on localhost, so stop a local database that you care about.
+- If the project has no `make test`, give its command with `--check`. If it needs dependencies fetched, give `--setup`.
+- Count on at least one whole run of your checks for each fault, and four more. Checks of one minute and the default ten minutes give about four faults.
+
+**It has never been tried on any of your repositories, and not on phactory.** It has run on copies of ten small public ones: pflag, toml, mistune, bottle, cram, go-humanize, heck, big.js, jsmn and whatwg-mimetype. It runs on itself only in part.
+
+## What is not there
+
+- Linux and Windows. The sandbox is the one of macOS.
+- Faults in languages other than Python, Go, Rust, JavaScript, TypeScript and C. Other files are counted and left alone.
+- A way to tell harmless misses from real ones. In a trial about a third of the misses in product code were harmless.
+- A report from a run that you stop. Its work is lost.
+- The planted change in the progress line. You see it only in the report.
+- Checks that open a terminal of their own. The sandbox gives out none, so they fail before anything is planted.
+- A second opinion on the faults from another tool, mutmut for example. It could not be installed.
+- A tidy live line when you make the window narrower during a run. A piece of it can stay.
+- **Only you can judge the look.** Nobody has seen it in a real window or under ph's shader. The checks compare its colours and widths, and cannot say whether it is good.
+
+## If something looks wrong
+
+```sh
+make test      # 88 checks, five to ten minutes, prints how many have a source of truth that is not us
+```
+
+The checks are in `tests/`. `make holdout` runs 44 more, written by workers who did not build the features, in about ten minutes. Read `fault_planter/__main__.py` first: `main` and `measure` are the whole run from top to bottom. The design is in `.github/adrs/001-fault-planter/adrs/ADR-001-how-a-run-works.md`. `sh docs/walkthrough/pictures.sh` takes all pictures of this page again.
