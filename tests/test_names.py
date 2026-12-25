@@ -215,6 +215,11 @@ class Report(Case):
         self.assertIn('caught 1: part of idle\n  caught 0 in this sample: idle\n', text)
         self.assertNotIn('cannot be listed', text)
 
+    def test_two_commands_with_a_check_of_one_name_are_told_apart(self):
+        project = self.project({'step.py': 'STEP = 1\n', 'tap.sh': 'grep -q "$1" step.py && echo "ok 1 - same" || echo "not ok 1 - same"\n'})
+        text = self.tool(project, '--check', 'sh tap.sh STEP', '--check', 'sh tap.sh 1')[1]
+        self.assertIn('\n  caught 2: same (sh tap.sh 1)\n  caught 1: same (sh tap.sh STEP)\n', text)
+
     def test_flaky_and_failing_first_and_the_idle_checks_last(self):
         project = self.project({'step.py': 'STEP = 1\n', 'tap.sh': TAP})
         status, text, _ = self.tool(project, '--check', 'sh tap.sh', '--env', 'FAILS=2', '--env', 'BROKEN=1')
