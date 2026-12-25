@@ -1,5 +1,5 @@
 """Small projects in a temporary folder, and the real program started on them."""
-import errno, os, shutil, subprocess, sys, tempfile, unittest
+import errno, os, shutil, signal, subprocess, sys, tempfile, threading, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GIT = ['git', '-c', 'user.name=t', '-c', 'user.email=t@localhost', '-c', 'commit.gpgSign=false']
@@ -53,20 +53,24 @@ class Case(unittest.TestCase):
             options += '--record', tempfile.mkdtemp(dir=self.dir) + '/record.jsonl'
         if CONTAINED:
             options += '--no-sandbox',
-        return subprocess.Popen([sys.executable, '-m', 'fault_planter', project, *options], cwd=ROOT, text=True,
-                                env=os.environ | {'TMPDIR': self.boxes} | env, stdin=subprocess.DEVNULL,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        process = subprocess.Popen([sys.executable, '-m', 'fault_planter', project, *options], cwd=ROOT, text=True,
+                                   env=os.environ | {'TMPDIR': self.boxes} | env, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        # A fault in our own code can make the tool wait for ever. None takes a third of this, also on a busy machine.
+        late = []
+
+        def end(number):
+            if process.poll() is None:
+                late.append(number)
+                process.send_signal(number)
+        self.addCleanup(self.assertEqual, late, [], 'the tool did not end in five minutes')
+        for seconds, number in (300, signal.SIGTERM), (330, signal.SIGKILL):
+            timer = threading.Timer(seconds, end, [number])
+            timer.start()
+            self.addCleanup(timer.cancel)
+        return process
 
     def tool(self, project, *options, env={}):
         process = self.start(project, *options, env=env)
-        try:
-            out, err = process.communicate(timeout=300)  # none takes a third of it, also on a busy machine
-        except subprocess.TimeoutExpired:
-            process.terminate()  # it still removes its copy
-            try:
-                process.communicate(timeout=30)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.communicate()
-            raise
+        out, err = process.communicate()
         return process.returncode, out, err
