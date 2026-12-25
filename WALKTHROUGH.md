@@ -210,6 +210,115 @@ git -C tmp/demo/shop switch -q main
 - **Right:** `flaky check: test_sometimes` stands above everything else, and it is not among the checks that caught something.
 - **Broken:** no such line, or a catch for `test_sometimes`.
 
+### 11. Try to break out
+
+Here the check itself tries to write into your project. Three seconds.
+
+```sh
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --check "touch $PWD/tmp/demo/shop/HACKED"
+ls tmp/demo/shop
+git -C tmp/demo/shop status --short
+```
+
+![The write is refused with Operation not permitted, and the folder has no new file](docs/walkthrough/13-contained.svg)
+
+*All three commands, 100 columns. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** `Operation not permitted`, no file `HACKED`, and nothing from `git status`.
+- **Broken:** a file `HACKED`. Then stop using the tool and say so.
+
+### 12. Use it from a program
+
+An agent or a script reads JSON and the exit status: 0 when all are caught, 1 when one is missed or ran too long, 2 when the run could not be made or trusted. Six seconds.
+
+```sh
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0 --count 1 --json > tmp/demo/run.json; echo status $?
+head -32 tmp/demo/run.json
+```
+
+![The exit status and the start of the JSON, with a summary and the first fault](docs/walkthrough/14-json.svg)
+
+*Both commands, 100 columns. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** `status 0`, since the one planted fault is caught, and the same number in `exit` inside the JSON.
+- **Broken:** a status that differs from `exit`, or colour codes in the file.
+
+### 13. Send it into a pipe
+
+Away from a terminal there is only plain text. `NO_COLOR=1` does the same on a terminal. Ten seconds.
+
+```sh
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0 --count 3 2>&1 | head -18
+```
+
+![The same report as plain text without colour, box or marks](docs/walkthrough/15-plain.svg)
+
+*The command, 100 columns. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** no colour, no box, no marks.
+- **Broken:** odd signs such as `[0;38;2` in the text.
+
+### 14. Read the record
+
+Each run leaves one line, so that a number that falls is seen. In this tour it goes to a file in `tmp`. Without `--record` it goes to `~/.local/state/fault-planter/record.jsonl`.
+
+```sh
+tail -n 1 tmp/demo/record.jsonl | python3 -m json.tool
+```
+
+![One record with the date, the commit, the settings and the counts](docs/walkthrough/16-record.svg)
+
+*The command, 100 columns. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** the date, the commit, your settings and the counts of the last run.
+- **Broken:** no new line after a run that ended by itself.
+
+### 15. Try another language
+
+The same tool on a small C program. There is no plugin for C, only swaps on lines of text and a build command that says which of them compile. About 20 seconds.
+
+```sh
+python3 -m fault_planter tmp/demo/till --past 0 --record tmp/demo/record.jsonl
+```
+
+![Caught 5 of 8 in C, with two faults that did not compile](docs/walkthrough/17-c.svg)
+
+*The command, 100 columns. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** `caught 5 of 8` and `invalid 2`: two faults did not compile and count neither way. Two misses are in `clear`, which nothing tests.
+- **Broken:** the invalid ones counted as caught.
+
+### 16. Give it a check that cannot work
+
+Checks that fail before anything is planted would make every number wrong, so the tool refuses. Three seconds.
+
+```sh
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --check 'echo no tests here; false'; echo status $?
+```
+
+![A red mark, the reason, the output of the check, and status 2](docs/walkthrough/18-refused.svg)
+
+*The command, 100 columns. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** a red mark, the output of your command, a hint, and `status 2`.
+- **Broken:** a report with numbers in it.
+
+### 17. Stop it
+
+Start it, wait for two or three faults, and press Ctrl-C.
+
+```sh
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0
+git -C tmp/demo/shop status --short
+```
+
+![Two outcomes, then interrupted, and a clean terminal](docs/walkthrough/19-stopped.svg)
+
+*The run after eight seconds, 100 columns. The picture script sends the same signal that Ctrl-C sends, and prints the status. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** `interrupted`, the cursor is back, the live line is gone, and `git status` says nothing. No report comes: the work of a stopped run is lost.
+- **Broken:** a cursor that stays hidden, or a folder `fp-...` that stays in `$TMPDIR`.
+
 ## Try it on your own things
 
 Start with one small repository of yours whose checks take seconds, and with few faults:

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 932 112" width="932" height="112" font-family="Menlo, Consolas, monospace" font-size="14.9">
+<title>python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0 &amp; sleep 8; kill -INT $!; wait $!; echo status $?; git -C tmp/demo/shop status --short</title>
+<rect width="932" height="112" rx="10" fill="#10091a"/>
+<text x="16" y="31" fill="#29c979" textLength="9">●</text>
+<text x="34" y="31" fill="#29c979" textLength="54">caught</text>
+<text x="115" y="31" fill="#e8e2f2" textLength="81">shop.py:7</text>
+<text x="205" y="31" fill="#8a829e" textLength="108">215a7c65fe31</text>
+<text x="16" y="51" fill="#29c979" textLength="9">●</text>
+<text x="34" y="51" fill="#29c979" textLength="54">caught</text>
+<text x="115" y="51" fill="#e8e2f2" textLength="90">shop.py:17</text>
+<text x="214" y="51" fill="#8a829e" textLength="108">53d8b7a95606</text>
+<text x="16" y="71" fill="#ff5555" textLength="9" font-weight="bold">✕</text>
+<text x="34" y="71" fill="#e8e2f2" textLength="126">fault-planter:</text>
+<text x="169" y="71" fill="#e8e2f2" textLength="99">interrupted</text>
+<text x="16" y="91" fill="#e8e2f2" textLength="54">status</text>
+<text x="79" y="91" fill="#e8e2f2" textLength="9">2</text>
+</svg>
