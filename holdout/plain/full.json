@@ -1,0 +1,123 @@
+{
+ "summary": {
+  "caught": 2,
+  "missed": 2,
+  "invalid": 0,
+  "timeout": 1,
+  "harmless": 0,
+  "places": 22,
+  "seed": 59,
+  "exit": 1
+ },
+ "faults": [
+  {
+   "id": "04b509c08f20",
+   "file": "harbour/fee.py",
+   "line": 4,
+   "before": "return cost",
+   "after": "pass",
+   "outcome": "caught",
+   "checks": [
+    "fee of two"
+   ],
+   "commands": [
+    "make test"
+   ]
+  },
+  {
+   "id": "d6ec0595b01e",
+   "file": "harbour/drain.py",
+   "line": 3,
+   "before": "while level > 0:",
+   "after": "while level >= 0:",
+   "outcome": "caught",
+   "checks": [
+    "drain of three"
+   ],
+   "commands": [
+    "make test"
+   ]
+  },
+  {
+   "id": "e08c0dcf5092",
+   "file": "harbour/banner.py",
+   "line": 2,
+   "before": "return \"\u6f22\u5b57 \" + name.strip().title() + \" of the harbour office, open from Monday to Saturday, closed in the first week of \" + str(4)",
+   "after": "return \"\u6f22\u5b57 \" - name.strip().title() + \" of the harbour office, open from Monday to Saturday, closed in the first week of \" + str(4)",
+   "outcome": "missed",
+   "checks": [],
+   "commands": []
+  },
+  {
+   "id": "44f5fb036faf",
+   "file": "harbour/fee.py",
+   "line": 3,
+   "before": "spare = 7",
+   "after": "spare = 8",
+   "outcome": "missed",
+   "checks": [],
+   "commands": []
+  },
+  {
+   "id": "b1ed804fd161",
+   "file": "harbour/drain.py",
+   "line": 4,
+   "before": "level = level - 1",
+   "after": "pass",
+   "outcome": "timeout",
+   "checks": [],
+   "commands": []
+  }
+ ],
+ "past": [
+  {
+   "commit": "COMMIT",
+   "subject": "fix: a name with blanks around it",
+   "changed_test": false,
+   "outcome": "missed",
+   "checks": [],
+   "commands": [],
+   "diff": "diff --git a/harbour/banner.py b/harbour/banner.py\nindex cc831fb..af85cf4 100644\n--- a/harbour/banner.py\n+++ b/harbour/banner.py\n@@ -1,2 +1,2 @@\n def banner(name):\n-    return \"\u6f22\u5b57 \" + name.strip().title() + \" of the harbour office, open from Monday to Saturday, closed in the first week of \" + str(4)\n+    return \"\u6f22\u5b57 \" + name.title() + \" of the harbour office, open from Monday to Saturday, closed in the first week of \" + str(4)\n"
+  },
+  {
+   "commit": "COMMIT",
+   "subject": "fix: the fee is too low",
+   "changed_test": true,
+   "outcome": "caught",
+   "checks": [
+    "fee of two"
+   ],
+   "commands": [
+    "make test"
+   ],
+   "diff": "diff --git a/harbour/fee.py b/harbour/fee.py\nindex b0a95e2..7468f2d 100644\n--- a/harbour/fee.py\n+++ b/harbour/fee.py\n@@ -1,4 +1,4 @@\n def fee(weight):\n-    cost = weight * 3\n+    cost = weight * 2\n     spare = 7\n     return cost\n"
+  }
+ ],
+ "checks": [
+  {
+   "name": "drain of three",
+   "command": "make test",
+   "state": "steady",
+   "caught": 1
+  },
+  {
+   "name": "shell works",
+   "command": "make test",
+   "state": "steady",
+   "caught": 0
+  },
+  {
+   "name": "fee of two",
+   "command": "make test",
+   "state": "steady",
+   "caught": 1
+  }
+ ],
+ "notes": [
+  "files of other kinds, not planted: 1 no ending",
+  "a runner that stops early hides catches, so a check that caught none here may still notice a fault",
+  "the number shows whether the checks react to a change, not whether their expected answers are right",
+  "each file gets equal turns, so this is the rate of the sample and not of the project",
+  "Python: a fault that fails only at run time, such as an unknown name, counts as caught"
+ ]
+}
