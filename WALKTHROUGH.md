@@ -22,7 +22,7 @@ Deliberately not there: a parser for each language, a service, a database, a pas
 
 ## Set up
 
-You need macOS, Python 3.13, git, make, and a C compiler for step 15. `make setup` looks for Python, git and make.
+You need macOS, Python 3.13, git, make, and a C compiler for step 15. The first command below looks for Python, git and make.
 
 ```sh
 make -C fault-planter setup
@@ -175,7 +175,7 @@ PYTHONPATH=fault-planter python3 -m fault_planter tmp/demo/shop --record tmp/dem
 *Both runs one after the other, 100 columns. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it. File: `docs/walkthrough/10-seed.svg`.*
 
 - **Right:** the same four ids in the same order, twice. With `--seed 8` they differ.
-- **Broken:** any difference between the two.
+- **Broken:** any difference between the two lists of faults. The second run also has a line that starts with `since`, which compares it with the first.
 
 ### 9. Mark a fault as harmless
 
@@ -267,7 +267,7 @@ PYTHONPATH=fault-planter python3 -m fault_planter tmp/demo/shop --record tmp/dem
 
 ### 14. Read the record
 
-Each run that gives a report leaves one line, so that a number that falls is seen. In this tour it goes to `tmp/demo/record.jsonl`. Without `--record` it goes to `~/.local/state/fault-planter/record.jsonl`. This plants one fault and shows its line. About eight seconds.
+Each run that gives a report leaves one line, so that a number that falls is seen. In this tour it goes to `tmp/demo/record.jsonl`. Without `--record` it goes to `~/.local/state/fault-planter/record.jsonl`. Each block of this page starts that file again. This one plants one fault and shows its line. About eight seconds.
 
 ```sh
 sh docs/walkthrough/demo.sh
