@@ -13,3 +13,5 @@
 - 2026-12-24. Gate 6, the fixes from the trial with the quiet make fix: make test 70 of 70 (43 real program, 6 recorded, 1 specification, 20 own rule), make holdout 35 of 35 in 500 s. On main as b553d40.
 - 2026-12-25. Writing the holdouts before the builder starts paid at once: their writer left 30 questions about the look, now answered in ADR-003, and reports a crash in today's tool. With a locale that is not UTF-8, a report that quotes a source line with letters outside it ends in UnicodeEncodeError and the work of the run is lost.
 - 2026-12-25. On macOS a pseudo-terminal is taken away when the program that owns it ends, so a check has to read it to the end before that.
+- 2026-12-25. Gate 7, the look: make test 78 of 78, make holdout 43 of 44 in 855 s. An error ran over the edge of the terminal, because my own answer in ADR-003 allowed it.
+- 2026-12-25. Gate 8, with errors that wrap: make test 79 of 79 (44 real program, 6 recorded, 1 specification, 28 own rule), make holdout 44 of 44 in 754 s, at a load of about 57.
