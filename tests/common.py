@@ -1,8 +1,22 @@
 """Small projects in a temporary folder, and the real program started on them."""
-import os, shutil, subprocess, sys, tempfile, unittest
+import errno, os, shutil, signal, subprocess, sys, tempfile, threading, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GIT = ['git', '-c', 'user.name=t', '-c', 'user.email=t@localhost', '-c', 'commit.gpgSign=false']
+
+
+def contained():
+    """Whether a sandbox holds us already. It is tried and not asked, because anybody can set a variable."""
+    try:
+        tempfile.TemporaryFile(dir='/tmp').close()
+    except PermissionError as error:
+        return error.errno == errno.EPERM  # what a sandbox says, while a file's mode gives EACCES
+    return False
+
+
+# macOS refuses a sandbox inside another one with a different box. Then the outer one contains the faults.
+CONTAINED = contained()
+outside_only = unittest.skipIf(CONTAINED, 'about containment, and a sandbox cannot start inside this one')
 
 
 class Case(unittest.TestCase):
@@ -36,9 +50,24 @@ class Case(unittest.TestCase):
         # Never the user's own record. A new one for each run, unless the check asks for one.
         if not {'--record', 'HOME'} & {*options, *env}:
             options += '--record', tempfile.mkdtemp(dir=self.dir) + '/record.jsonl'
+        if CONTAINED:
+            options += '--no-sandbox',
         usual = {'text': True, 'stdout': subprocess.PIPE, 'stderr': subprocess.PIPE}
-        return subprocess.Popen([sys.executable, '-m', 'fault_planter', project, *options], cwd=ROOT,
-                                env=os.environ | {'TMPDIR': self.boxes} | env, stdin=subprocess.DEVNULL, **usual | more)
+        process = subprocess.Popen([sys.executable, '-m', 'fault_planter', project, *options], cwd=ROOT,
+                                   env=os.environ | {'TMPDIR': self.boxes} | env, stdin=subprocess.DEVNULL, **usual | more)
+        # A fault in our own code can make the tool wait for ever. None takes a third of this, also on a busy machine.
+        late = []
+
+        def end(number):
+            if process.poll() is None:
+                late.append(number)
+                process.send_signal(number)
+        self.addCleanup(self.assertEqual, late, [], 'the tool did not end in five minutes')
+        for seconds, number in (300, signal.SIGTERM), (330, signal.SIGKILL):
+            timer = threading.Timer(seconds, end, [number])
+            timer.start()
+            self.addCleanup(timer.cancel)
+        return process
 
     def tool(self, project, *options, env={}):
         process = self.start(project, *options, env=env)

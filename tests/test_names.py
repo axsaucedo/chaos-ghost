@@ -207,6 +207,19 @@ class Report(Case):
         for words in '3 more that caught a fault', '4 more that caught none':
             self.assertIn(f'\n  and {words}, --json has all\n', text)
 
+    def test_a_name_that_only_shows_when_it_fails_does_not_make_the_runner_silent(self):
+        # Like a pytest subtest: the runner names what passes, and one failure has a name of its own.
+        project = self.project({'step.py': 'STEP = 1\n', 'tap.sh': 'echo "ok 1 - idle"\n'
+                                'grep -q STEP step.py || { echo "not ok 2 - part of idle"; false; }\n'})
+        text = self.tool(project, '--check', 'sh tap.sh')[1]
+        self.assertIn('caught 1: part of idle\n  caught 0 in this sample: idle\n', text)
+        self.assertNotIn('cannot be listed', text)
+
+    def test_two_commands_with_a_check_of_one_name_are_told_apart(self):
+        project = self.project({'step.py': 'STEP = 1\n', 'tap.sh': 'grep -q "$1" step.py && echo "ok 1 - same" || echo "not ok 1 - same"\n'})
+        text = self.tool(project, '--check', 'sh tap.sh STEP', '--check', 'sh tap.sh 1')[1]
+        self.assertIn('\n  caught 2: same (sh tap.sh 1)\n  caught 1: same (sh tap.sh STEP)\n', text)
+
     def test_flaky_and_failing_first_and_the_idle_checks_last(self):
         project = self.project({'step.py': 'STEP = 1\n', 'tap.sh': TAP})
         status, text, _ = self.tool(project, '--check', 'sh tap.sh', '--env', 'FAILS=2', '--env', 'BROKEN=1')

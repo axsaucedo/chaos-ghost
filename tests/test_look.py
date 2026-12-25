@@ -1,7 +1,7 @@
 """ADR-003: what a terminal shows, and that everything else stays plain."""
 import fcntl, json, os, pty, re, select, struct, subprocess, sys, termios, tempfile, time, unicodedata
 
-from tests.common import ROOT, Case
+from tests.common import ROOT, Case, outside_only
 
 CHECK = 'grep -q STEP step.py'
 NEON, DEEP = (184, 44, 255), (55, 13, 77)
@@ -73,6 +73,7 @@ class Screen:
         return [cell for row in self.rows for cell in row.values()]
 
 
+@outside_only  # a sandbox has no terminals to give
 class Look(Case):
     source = 'own rule'  # ADR-003, on a real run and a real pseudo-terminal
 

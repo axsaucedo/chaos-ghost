@@ -61,6 +61,13 @@ class Record(Case):
         self.assertRegex(err, 'no earlier record.*\n$')
         self.assertEqual(len(self.lines(record)), count + 1)
 
+    def test_a_budget_is_recorded_in_its_largest_whole_unit(self):
+        project, options = self.project(FILES), ['--count', '1', '--record', self.dir + '/record']
+        for budget, spelled, compared in ('90m', '90m', False), ('60m', '1h', False), ('1h', '1h', True):
+            line = self.last(project, '--budget', budget, *options)[1]
+            self.assertEqual(json.loads(self.lines(self.dir + '/record')[-1])['settings']['budget'], spelled)
+            self.assertEqual(line.startswith('since '), compared, line)
+
     def test_the_record_is_in_the_home_folder_by_default(self):
         project, home = self.project(FILES), self.dir + '/home'
         os.mkdir(home)
