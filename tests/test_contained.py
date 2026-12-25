@@ -199,6 +199,13 @@ class Copy(Case):
         self.clean(project, 'test -L dangling && mkdir -p a/b && chmod 500 a/b a')
         self.assertEqual(os.listdir(self.boxes), [])
 
+    def test_a_copy_that_cannot_be_removed_is_named(self):
+        self.addCleanup(subprocess.run, ['chmod', '-R', '-N', self.boxes], check=True)
+        err = self.tool(self.project(ONE_FAULT), '--count', '0', '--check',
+                        'mkdir -p keep && chmod +a "everyone deny delete" keep')[2]
+        left, = os.listdir(self.boxes)
+        self.assertIn(f'could not remove {os.path.realpath(self.boxes)}/{left}\n', err)
+
 
 class Refused(Case):
     source = 'own rule'
