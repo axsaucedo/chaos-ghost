@@ -68,7 +68,8 @@ def run(command, columns, lines, pane, until):
     main, side = pty.openpty()
     fcntl.ioctl(side, termios.TIOCSWINSZ, struct.pack('HHHH', lines, columns, 0, 0))
     env = os.environ | {'TERM': 'xterm-256color', 'LC_ALL': 'en_US.UTF-8', 'NO_COLOR': '', 'PH_PANE': 'x' if pane else ''}
-    process = subprocess.Popen(['/bin/sh', '-c', command], stdin=side, stdout=side, stderr=side, env=env, start_new_session=True)
+    # Not in a session of its own: macOS takes the terminal away when the leader of a session ends.
+    process = subprocess.Popen(['/bin/sh', '-c', command], stdin=side, stdout=side, stderr=side, env=env)
     screen, data, taken = Screen(columns), b'', None
     while True:
         ended = process.poll() is not None
