@@ -157,7 +157,8 @@ def run(box, command, limit=None, network=False):
                  '-D', 'PROJECT=' + box['project'],
                  *[word for key, path in closed.items() for word in ('-D', f'{key}={path}')], *words]
     start = time.monotonic()
-    with tempfile.TemporaryFile() as out:
+    # In the box, so that an interrupt before its name is gone leaves nothing behind.
+    with tempfile.TemporaryFile(dir=box['path']) as out:
         process = subprocess.Popen(['nice', *words], cwd=box['src'], env=box['env'], stdin=subprocess.DEVNULL,
                                    stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
         try:
