@@ -65,3 +65,18 @@ The runs with seeds 2 and 3 use the command above with one more name, `every_ope
 - 2026-12-25. An interrupted run prints no report. Three hours of work can be lost with one Ctrl-C.
 - 2026-12-25. The progress line has no time, neither for one fault nor for what is left.
 - 2026-12-25. `git clone` of a local folder shares its object files. When another worktree writes the same object again, its time changes in the clone too, and the tool says that the project changed. `--no-hardlinks` avoids it. I believe this from the content of the eight files, and did not repeat it on purpose.
+
+## The sample with seed 4
+
+- 2026-12-25. A sample sized for 45 minutes, on the word of the overseer: `--seed 4 --count 20 --budget 45m`, with the command of seeds 2 and 3. It ended by itself after 44 min 35 s with **7 of 10 caught**, 10 of 1020 places planted. It is a sample of ten and no rate of the project. It ran on commit c6fcc56 without the holdouts, so without the look: the checks of the look need a terminal, and the sandbox gives out none.
+- `budget.py:43` `fd8ca6a0bef2`, the budget that is said to be needed. No gap: the selection leaves out the check for it. Planted by hand, `Budget.test_clean_runs_that_use_the_budget_end_with_the_budget_that_is_needed` fails.
+- `reporting.py:27` `36da8f5a7391`, a long line is shown with `...` in front of its true start. A real gap, with a check now.
+- `faults.py:100` `ce91a9742321`, a file that is not UTF-8 gets the faults of the file before it. A real gap: the old check compared sets, and a set hides what comes twice. It counts them now.
+- Both checks were seen failing with the fault planted by hand.
+
+## Why one fault costs five minutes, measured
+
+- 2026-12-25. In this sample the four clean runs took about 250 seconds each at a load of 7 to 11, so 17 of the 45 minutes went before and after the faults. The ten faults took 28 minutes, 2.8 minutes each. The three misses took 216, 219 and 229 seconds, and the catches between 3 and 439 seconds. In seed 3 it was about 5 minutes per fault, with the machine busier.
+- A clean run is slow because its checks start the whole tool. One start on a project of one line, with the check `true` and one fault, takes 3.1 to 3.8 seconds. In a profile of 3.75 seconds, 1.5 went into `lsof`, which looks after each of 8 commands for processes that left their group (0.2 seconds each with 946 processes on the machine), and about 1.5 into waiting until a changed file has a newer time stamp. Both are there for safety and for right answers, so they stay.
+- The kernel had 41 of the 52 processor minutes of the sample, which fits `lsof` and the many starts.
+- A user meets the first part, a whole run of the checks for each fault and often two for a catch. The second part is about a second for each run of a command, which matters only for checks that start this tool, or that take no time at all.
