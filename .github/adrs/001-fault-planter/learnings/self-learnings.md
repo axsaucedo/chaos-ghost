@@ -54,7 +54,7 @@ The runs with seeds 2 and 3 use the command above with one more name, `every_ope
 
 ## Why one fault costs minutes on this suite
 
-- 2026-12-25. The run with seed 1 took about 4 minutes for each fault. A clean run of the command took 291 seconds when I timed it, at a load of about 30 to 50 on 10 cores. 56 checks took 552 seconds together, two at a time. The processor time was 228 seconds, 166 of them in the system, so much of the rest is waiting.
+- 2026-12-25. The run with seed 1 took about 4 minutes for each fault. I timed one clean run, of a slightly larger selection than the final command: 291 seconds at a load of about 30 to 50 on 10 cores. 56 checks took 552 seconds together, two at a time. The processor time was 228 seconds, 166 of them in the system, so much of the rest is waiting.
 - Most checks start the whole tool one or more times, and each start copies a project, runs its command three times before the first fault and once after the last, and waits up to a second before a write. A user has this cost when the checks start programs. It is the suite and not the planting that is slow.
 - A miss costs one whole run of the command. A caught fault runs again until a check that caught it has three confirmed catches. In seed 1 the 27 catches came from about 15 different checks and only one had more than three, so by the outcomes about 23 of the 27 ran twice. `--first` makes these runs shorter, but the checks for the record come last, and their catches cost almost two whole runs.
 - What a user can do: give a short `--check`, let it stop at the first failure, put a limit on whatever can hang, and use `--since` or `--count`.
