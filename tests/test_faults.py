@@ -211,6 +211,20 @@ class Rules(Case):
         self.assertIn('1 .sh', notes)
         self.assertIn('latin.py', notes)
 
+    def test_every_operator_turns_into_its_opposite(self):
+        swaps = {'d.js': '== != | != == | <= < | >= > | < <= | > >= | + - | - + | * / | / * | && || | || && | === !== | !== ===',
+                 'a.py': 'and or | or and', 'b.js': 'true false | false true', 'b.py': 'True False | False True'}
+        files, wanted = {}, set()
+        for file, text in swaps.items():
+            # An "if" is never removed, so each line has one fault.
+            line = {'a.py': 'if a {} b: x()\n', 'b.py': 'if {}: x()\n', 'b.js': 'if ({}) x()\n'}.get(file, 'if (a {} b) x()\n')
+            pairs = [pair.split() for pair in text.split(' | ')]
+            files[file] = ''.join(line.format(old) for old, _ in pairs)
+            wanted |= {(file, number, line.format(new).strip()) for number, (_, new) in enumerate(pairs, 1)}
+        faults = self.planted(self.project(files))['faults']
+        self.assertEqual({(f['file'], f['line'], f['after']) for f in faults}, wanted)
+        self.assertEqual(len(faults), len(wanted))
+
     def test_a_seed_gives_one_order_and_ids_that_last(self):
         project = self.project({'a.py': 'x = 1\nx = 1\n', 'b.py': 'y = 2\n'})
         whole = self.planted(project)['faults']
