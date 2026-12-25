@@ -126,6 +126,90 @@ git -C tmp/demo/shop commit -q -a -m 'test the edge of free shipping'
 - **Right:** `caught 18 of 21`, both past bugs noticed, and a last line that says `was 16 of 21`. The change was not committed when it ran: the tool takes your files as they are.
 - **Broken:** still 16, or no comparison in the last line.
 
+### 6. Look only at a branch
+
+The branch `gift-wrap` adds one function with half a test. `--since main` plants only in the lines that the branch changed. About 20 seconds.
+
+```sh
+git -C tmp/demo/shop switch -q gift-wrap
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --since main
+git -C tmp/demo/shop switch -q main
+```
+
+![Caught 8 of 11, and every miss is in the new function](docs/walkthrough/08-branch.svg)
+
+*The report, 100 columns, up to the checks. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** `caught 8 of 11`, and every miss lies in lines 22 and 23, the new function.
+- **Broken:** a miss in `price` or `shipping`, which the branch does not touch.
+
+### 7. Give it a time budget
+
+The run ends when its time is used, clean runs included. The default is ten minutes. This one takes 20 seconds.
+
+```sh
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0 --budget 20s
+```
+
+![The box says that the budget of 20s ended the run, and after how many places](docs/walkthrough/09-budget.svg)
+
+*The report, 100 columns, up to the commands. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** it ends within a few seconds of 20, and the box says how many of the 21 places it reached. That number depends on how busy your Mac is.
+- **Broken:** it runs to the end of all 21, or far past the 20 seconds.
+
+### 8. Repeat a sample
+
+A seed picks the faults and their order. The same seed gives the same sample, so two runs can be compared. About 20 seconds for both.
+
+```sh
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0 --count 4 --seed 7 2>&1 | grep 'of 4'
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0 --count 4 --seed 7 2>&1 | grep 'of 4'
+```
+
+![The same four faults with the same ids, twice](docs/walkthrough/10-seed.svg)
+
+*Both commands one after the other, 100 columns. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** the same four ids in the same order, twice. With `--seed 8` they differ.
+- **Broken:** any difference between the two.
+
+### 9. Mark a fault as harmless
+
+`saved > 0` and `saved >= 0` do the same here, since taking off nothing changes nothing. No test can catch that, so say so, with a reason, and commit it. About 30 seconds.
+
+```sh
+mkdir -p tmp/demo/shop/.fault-planter
+echo '96a54e6a0dd7 taking off nothing changes nothing' > tmp/demo/shop/.fault-planter/harmless.txt
+git -C tmp/demo/shop add .fault-planter
+git -C tmp/demo/shop commit -q -m 'mark a harmless fault'
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0
+```
+
+![Caught 18 of 20, harmless 1](docs/walkthrough/11-harmless.svg)
+
+*The report, 100 columns, up to the commands. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** `caught 18 of 20` and `harmless 1`. Without the commit the mark has no effect.
+- **Broken:** the fault `96a54e6a0dd7` is still among the misses.
+
+### 10. Find a flaky check
+
+The branch `flaky` has a test that fails in every second run. Such a test must never get the credit for a catch. About ten seconds.
+
+```sh
+git -C tmp/demo/shop switch -q flaky
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0 --count 4
+git -C tmp/demo/shop switch -q main
+```
+
+![A line in amber names the flaky check above the box](docs/walkthrough/12-flaky.svg)
+
+*The report, 100 columns, from the flaky check to the commands. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+- **Right:** `flaky check: test_sometimes` stands above everything else, and it is not among the checks that caught something.
+- **Broken:** no such line, or a catch for `test_sometimes`.
+
 ## Try it on your own things
 
 Start with one small repository of yours whose checks take seconds, and with few faults:
