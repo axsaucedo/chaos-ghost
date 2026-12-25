@@ -32,7 +32,7 @@ def shows(stream):
 
 def size(stream):
     columns, lines = os.get_terminal_size(stream.fileno())
-    return columns or 80, lines or 24
+    return min(columns or 80, WIDEST), lines or 24
 
 
 def write(stream, text):
@@ -142,7 +142,8 @@ def live_line():
     # The last column stays free and the cursor goes back to the first, so that a typed ^C cannot start a new line.
     columns, clock = size(sys.stderr)[0] - 1, LIVE['clock']
     used = max(clock['seconds'] - budget.left(clock), 0)
-    count = [pair for word, n in LIVE['count'].items() for pair in ((f'  {STATES[word][0]} ', STATES[word][1]), (str(n), BOLD))]
+    count = [pair for word, (mark, colour) in STATES.items() if word in LIVE['count']
+             for pair in ((f'  {mark} ', colour), (str(LIVE['count'][word]), BOLD))]
     spent = [(f"  {int(used) // 60}:{int(used) % 60:02} of {budget.spell(clock['seconds'])}", GREY)]
     right = [('  ', '')] + bar(used / clock['seconds'], min(20, columns // 5))
     for more in spent, count:
@@ -296,7 +297,8 @@ def below(part, change, columns):
             start = [('  ', '')] + ([] if n is None else bar(n / most, 10) + [(' ', '')])
             for line in wrap([(clean(text), '' if n else GREY)], columns - width(start)):
                 lines.append(start + line)
-                start = [(' ' * width(start), '')]
+                # The ground goes on beside a wrapped name, so that the bars stay one column.
+                start = [('  ', '')] + ([] if n is None else [(' ' * 10, GROUND), (' ', '')])
         blocks += [[[(name + ':', BOLD)]] + lines] if lines else []
     blocks.append(wrap([(clean(change), '')], columns))
     return ''.join('\n' + painted(block) for block in blocks)
@@ -321,7 +323,7 @@ def undisturbed():
 
 def report(name, result, commands, change):
     columns, lines = size(sys.stdout)
-    columns, part, name = min(columns, WIDEST), reporting.parts(result, commands), clean(name)
+    part, name = reporting.parts(result, commands), clean(name)
     unsteady = [line for state, text in part['unsteady'] for line in
                 wrap([(STATES[state][0] + ' ', STATES[state][1] + BOLD), (clean(text), '')], columns)]
     # The progress stands above it.
@@ -354,7 +356,7 @@ def look():
     begin(clock)
     for number, item in enumerate(items, 1):
         what = item.get('subject') or f"{item['file']}:{item['line']} {item['id']}"
-        now(f'{number} of {len(items)} {what}', said=False)
+        now(f'{number} of {len(items)} {what.removesuffix(item.get("id", ""))}', said=False)
         time.sleep(4 / len(items))
         clock['end'] -= run['took'] / len(items)
         done(item, f"{item['outcome']} {what}")

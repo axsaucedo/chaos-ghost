@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup run test holdout lint count
+.PHONY: help setup run look test holdout lint count
 
 PROJECT ?= .
 
@@ -12,6 +12,9 @@ setup: ## check that the tools are here, nothing is installed
 
 run: ## plant faults: make run PROJECT=folder ARGS="--count 5"
 	@python3 -m fault_planter $(PROJECT) $(ARGS)
+
+look: ## draw a recorded real run, to see how it looks
+	@python3 -m fault_planter.drawing
 
 test: ## run the checks and count their sources of truth
 	@python3 -m tests

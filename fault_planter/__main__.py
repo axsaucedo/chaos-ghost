@@ -230,19 +230,19 @@ def measure(args, box, base, marks, clock):
             rest = sum(bool(fix['files']) for fix in fixes[number - 1:])
             notes.append(f'past bugs: the budget left no time for {rest} more')
             break
-        what = f"past fix {number} of {len(fixes)}", f"{fix['commit'][:10]} {fix['subject']}"
-        drawing.now(' '.join(what), said=False)
+        turn, name = f'past fix {number} of {len(fixes)}', f"{fix['commit'][:10]} {fix['subject']}"
+        drawing.now(f'{turn} {name}', said=False)
         past.append(timed(fix) if fix['files'] else fix)
-        drawing.done(past[-1], f"{what[0]} {past[-1]['outcome']} {what[1]}")
+        drawing.done(past[-1], f"{turn} {past[-1]['outcome']} {name}")
     done = []
     for number, fault in enumerate(order, 1):
         if not fits(last):
             notes.append(f'the budget of {budget.spell(args.budget)} ended the run after {len(done)} of {places} places')
             break
-        what = f'{number} of {len(order)}', f"{fault['file']}:{fault['line']} {fault['id']}"
-        drawing.now(' '.join(what), said=False)
+        turn, place = f'{number} of {len(order)}', f"{fault['file']}:{fault['line']}"
+        drawing.now(f'{turn} {place}', said=False)
         done.append(timed(fault))
-        drawing.done(done[-1], f"{what[0]} {done[-1]['outcome']} {what[1]}")
+        drawing.done(done[-1], f"{turn} {done[-1]['outcome']} {place} {fault['id']}")
     undone = any(fix['files'] for fix in past)
     if done or undone:
         for command in args.check:

@@ -85,11 +85,12 @@ class Look(Case):
         self.git(project, 'commit', '-q', '-a', '-m', 'fix old')
         return project
 
-    def on_terminal(self, project, *options, columns=80, lines=50, env={}, press=None):
-        """Runs the tool as the owner does, on a terminal of its own. press is a text to wait for before Ctrl-C."""
+    def on_terminal(self, *words, columns=80, lines=50, env={}, press=None):
+        """Runs the program on a terminal of its own. press is a text to wait for before Ctrl-C."""
         main, side = pty.openpty()
         fcntl.ioctl(side, termios.TIOCSWINSZ, struct.pack('HHHH', lines, columns, 0, 0))
-        words = [sys.executable, '-m', 'fault_planter', project, '--record', tempfile.mkdtemp(dir=self.dir) + '/r', *options]
+        if words[0] != 'make':
+            words = [sys.executable, '-m', 'fault_planter', *words, '--record', tempfile.mkdtemp(dir=self.dir) + '/r']
         env = os.environ | {'TMPDIR': self.boxes, 'TERM': 'xterm-256color', 'LC_ALL': 'en_US.UTF-8', 'NO_COLOR': '',
                             'PH_PANE': ''} | env
         process = subprocess.Popen([sys.executable, '-c', LEAD, *words], cwd=ROOT, env=env, stdin=side, stdout=side, stderr=side)
@@ -175,6 +176,16 @@ class Look(Case):
         status, screen = self.drawn(self.small(), '--check', 'false', columns=200)
         self.assertEqual(status, 2)
         self.assertIn('✕ fault-planter: the check fails on the clean project, and names no check that fails: false\n', screen.text())
+
+    def test_make_look_shows_a_recorded_run(self):
+        for columns, env in (30, {}), (60, {'PH_PANE': 'x', 'LC_ALL': 'C'}):
+            start = time.monotonic()
+            status, screen = self.drawn('make', '-s', 'look', columns=columns, env=env)
+            self.assertLess(time.monotonic() - start, 30)
+            self.assertEqual(status, 0, screen.text())
+            self.assertIn('pflag', screen.text())
+            self.assertEqual(screen.text().isascii(), 'LC_ALL' in env)
+            self.assertNotIn('/Users', screen.text())
 
     def test_everything_else_is_plain(self):
         project = self.small()
