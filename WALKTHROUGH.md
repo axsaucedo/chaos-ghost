@@ -22,16 +22,16 @@ Deliberately not there: a parser for each language, a service, a database, a pas
 
 ## Set up
 
-You need macOS, Python 3.13, git, make, and a C compiler for step 15. `make setup` looks for the first ones.
+You need macOS, Python 3.13, git, make, and a C compiler for step 15. `make setup` looks for Python, git and make.
 
 ```sh
-git clone https://github.com/axsaucedo/fault-planter.git   # seconds
+git clone https://github.com/axsaucedo/fault-planter.git
 cd fault-planter
-make setup                                                 # one second, prints: ready
-sh docs/walkthrough/demo.sh                                # two seconds
+make setup
+sh docs/walkthrough/demo.sh
 ```
 
-The last command makes two throwaway projects in `tmp/demo`: `shop`, a small Python shop with two past bugs, and `till`, a small C program. Run all steps from the folder `fault-planter` and in their order, because some build on the one before. To start again, run `demo.sh` again.
+The clone takes a few seconds, `make setup` one, and it prints `ready`. The last command takes one more and makes two throwaway projects in `tmp/demo`: `shop`, a small Python shop with two past bugs, and `till`, a small C program. Run all steps from the folder `fault-planter` and in their order, because some build on the one before. If you repeat a step later, its numbers can differ. To start again, run `demo.sh` again.
 
 ## Feature tour
 
@@ -51,7 +51,7 @@ make look
 
 *`make look` as it is in a pane of ph (`PH_PANE` is set), 100 columns, only the box and the first miss. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
 
-- **Right:** the bars fill in a fifth of a second and stop. In a ph pane the box, the bars and the big figures glow and turn in colour, and green, amber and red do not.
+- **Right:** the bars fill in a fifth of a second and stop. In a ph pane the box, the bars and the bold figures glow and turn in colour, and green, amber and red do not.
 - **Broken:** flat purple in a ph pane with no light in it, or a line that is broken in two by the edge of the window.
 
 ### 2. Count what the checks catch
@@ -76,10 +76,6 @@ python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl
 ### 3. See which check caught what
 
 No new command. Scroll down in the report of step 2.
-
-```sh
-python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl
-```
 
 ![Bars for each command and each check, with how many faults they caught](docs/walkthrough/05-checks.svg)
 
@@ -128,7 +124,7 @@ git -C tmp/demo/shop commit -q -a -m 'test the edge of free shipping'
 
 ### 6. Look only at a branch
 
-The branch `gift-wrap` adds one function with half a test. `--since main` plants only in the lines that the branch changed. About 20 seconds.
+The branch `gift-wrap` adds one function with half a test. `--since main` plants only in the lines that the branch changed. About 20 seconds. If git says `Aborting`, the test of step 5 is not committed yet: run the last line of step 5 first.
 
 ```sh
 git -C tmp/demo/shop switch -q gift-wrap
@@ -260,7 +256,7 @@ python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0 -
 
 ### 14. Read the record
 
-Each run leaves one line, so that a number that falls is seen. In this tour it goes to a file in `tmp`. Without `--record` it goes to `~/.local/state/fault-planter/record.jsonl`.
+Each run that gives a report leaves one line, so that a number that falls is seen. In this tour it goes to a file in `tmp`. Without `--record` it goes to `~/.local/state/fault-planter/record.jsonl`.
 
 ```sh
 tail -n 1 tmp/demo/record.jsonl | python3 -m json.tool
@@ -271,7 +267,7 @@ tail -n 1 tmp/demo/record.jsonl | python3 -m json.tool
 *The command, 100 columns. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
 
 - **Right:** the date, the commit, your settings and the counts of the last run.
-- **Broken:** no new line after a run that ended by itself.
+- **Broken:** no new line after a run that gave a report. Steps 11, 16 and 17 give none and leave no line.
 
 ### 15. Try another language
 
@@ -310,14 +306,15 @@ Start it, wait for two or three faults, and press Ctrl-C.
 ```sh
 python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0
 git -C tmp/demo/shop status --short
+ls "$TMPDIR" | grep '^fp-'
 ```
 
 ![Two outcomes, then interrupted, and a clean terminal](docs/walkthrough/19-stopped.svg)
 
 *The run after eight seconds, 100 columns. The picture script sends the same signal that Ctrl-C sends, and prints the status. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
 
-- **Right:** `interrupted`, the cursor is back, the live line is gone, and `git status` says nothing. No report comes: the work of a stopped run is lost.
-- **Broken:** a cursor that stays hidden, or a folder `fp-...` that stays in `$TMPDIR`.
+- **Right:** `interrupted`, the cursor is back, the live line is gone, and the last two commands print nothing. No report comes: the work of a stopped run is lost.
+- **Broken:** a cursor that stays hidden, or a folder `fp-...` in the last line. Another run that is still going has one too.
 
 ## Try it on your own things
 
@@ -330,7 +327,7 @@ python3 -m fault_planter ~/path/to/project --count 3 --past 3
 - **It reads** the whole folder and its git history. It copies all of it, ignored files too, so a project with gigabytes of build output takes long and needs the room.
 - **It writes** a copy in your temporary folder, which it removes, and one line in `~/.local/state/fault-planter/record.jsonl`. It writes nothing into the project, and compares every file before and after.
 - **To undo it,** delete that line, or the file.
-- Your checks run for real. They cannot reach the network, but they can reach services on localhost, so stop a local database that you care about.
+- Your checks run for real. They cannot reach the network, except in `--setup`. They can reach services on localhost, so stop a local database that you care about. They can also read other files on this Mac, though they cannot send them anywhere.
 - If the project has no `make test`, give its command with `--check`. If it needs dependencies fetched, give `--setup`.
 - Count on at least one whole run of your checks for each fault, and four more. Checks of one minute and the default ten minutes give about four faults.
 
@@ -351,7 +348,7 @@ python3 -m fault_planter ~/path/to/project --count 3 --past 3
 ## If something looks wrong
 
 ```sh
-make test      # 88 checks, five to ten minutes, prints how many have a source of truth that is not us
+make test
 ```
 
-The checks are in `tests/`. `make holdout` runs 44 more, written by workers who did not build the features, in about ten minutes. Read `fault_planter/__main__.py` first: `main` and `measure` are the whole run from top to bottom. The design is in `.github/adrs/001-fault-planter/adrs/ADR-001-how-a-run-works.md`. `sh docs/walkthrough/pictures.sh` takes all pictures of this page again.
+It runs 88 checks in five to ten minutes and prints how many have a source of truth that is not us. They are in `tests/`. `make holdout` runs 44 more, written by workers who did not build the features, in about ten minutes. Read `fault_planter/__main__.py` first: `main` and `measure` are the whole run from top to bottom. The design is in `.github/adrs/001-fault-planter/adrs/ADR-001-how-a-run-works.md`. `sh docs/walkthrough/pictures.sh` takes all pictures of the tour again, in five minutes, and makes `tmp/demo` new for that.
