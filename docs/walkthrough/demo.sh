@@ -1,8 +1,9 @@
 #!/bin/sh
 # Makes the throwaway projects of the walkthrough: sh docs/walkthrough/demo.sh [FOLDER]
-# Everything goes into FOLDER, tmp/demo if none is given, and an older one there is replaced.
+# Everything goes into FOLDER, tmp/demo of this checkout if none is given, and an older one there is replaced.
 set -eu
-demo=${1:-tmp/demo}
+root=$(realpath "$(dirname "$0")/../..")
+demo=${1:-$root/tmp/demo}
 shop=$demo/shop
 rm -rf "$demo"
 mkdir -p "$shop"
@@ -116,7 +117,7 @@ save "$shop" 'add a test that depends on luck'
 git -C "$shop" switch -q main
 
 # The same tool on another language.
-cp -R "$(dirname "$0")/../../examples/c" "$demo/till"
+cp -R "$root/examples/c" "$demo/till"
 start "$demo/till"
 printf 'test_till\n' > "$demo/till/.gitignore"
 save "$demo/till" 'the till'
