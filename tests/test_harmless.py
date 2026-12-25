@@ -63,6 +63,13 @@ class Harmless(Case):
             self.assertIn('without a reason', err)
             self.assertIn(missed, err)
 
+    def test_a_mark_from_an_earlier_version_still_counts(self):
+        # A literal id, because marks are committed in other projects and must outlive a change of the tool.
+        self.mark('a0b23b219886 the number is only shown\n')
+        status, faults, _, notes = self.run_json()
+        self.assertEqual((status, faults['STEP = 2'][0], faults['pass'][0]), (0, 'harmless', 'caught'))
+        self.assertNotIn('fits no fault', notes)
+
     def test_with_since_only_a_mark_from_before_the_branch_counts(self):
         with open(self.path + '/more.py', 'w') as f:
             f.write('MORE = 1\nLAST = 1\n')
