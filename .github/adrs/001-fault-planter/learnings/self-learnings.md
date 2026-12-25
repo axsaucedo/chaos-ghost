@@ -2,12 +2,13 @@
 
 ## The numbers
 
-Both runs plant in a clone of the branch without the holdouts, with `--past 0`. The whole suite takes ten minutes on this busy machine, so the command is the largest part that is useful at a clean run of four to five minutes. Its names stand below the table. Inside our own sandbox the checks about containment are skipped.
+The runs plant in a clone of the branch without the holdouts, with `--past 0`. The whole suite takes ten minutes on this busy machine, so the command is the largest part that is useful at a clean run of four to five minutes. Its names stand below the table. Inside our own sandbox the checks about containment are skipped.
 
 | Seed | Budget | Caught | Missed | Invalid | Timed out | Planted | Minutes |
 |---|---|---|---|---|---|---|---|
 | 1 | 3h | 27 of 36 | 9 | 1 | 0 | 37 of 1018 | 174 |
 | 2, stopped by hand | 2h | 3 of 5 | 2 | 1 | 0 | 6 of 1018 | 50 |
+| 3, stopped by the overseer | 2h | 9 of 11 | 2 | 0 | 0 | 11 of 1020 | 56 |
 
 ```
 python3 -m fault_planter CLONE --past 0 --seed 1 --budget 3h --json --record FILE --check 'python3 -m tests --first Contained Copy Refused Damage prints_without_end given_build_command every_check_runs nothing quiet where_faults_go Harmless Past. PastFlaky PastByGit Since Flaky SubTests Tap Trust names.Report Recorded Record. clean_run_that_hangs'
@@ -35,10 +36,32 @@ Not reachable in this run, and no gap:
 
 - `__main__.py:80` `9d68999695d2`, "and the network is closed" to "or the network is closed". The words show only with a sandbox. A check outside looks for "the network is closed except in --setup", and one word before it makes no difference to a reader.
 
-No miss uncovered a bug in the product, and none was in dead code.
+No miss of seed 1 uncovered a bug in the product, and none was in dead code.
 
 ## The run with seed 2
 
-- 2026-12-25. It is not the second number. The seventh fault, `running.py:165` `1e1fda126ace`, "or" to "and" in the time limit of a command, made the tool wait for ever, and one check waited with it. The limit for this suite is 23 minutes and then 47 more, so this one fault would have taken most of the two hours. I stopped the run after 50 minutes and gave every start of the tool in the suite a limit of five minutes. The second number comes from seed 3, so that none of its faults was seen before.
+- 2026-12-25. It is not the second number. The seventh fault, `running.py:165` `1e1fda126ace`, "or" to "and" in the time limit of a command, made the tool wait for ever, and one check waited with it. The limit for this suite is 23 minutes and then 47 more, so this one fault would have taken most of the two hours. I stopped the run after 50 minutes and gave every start of the tool in the suite a limit of five minutes. I then started seed 3, so that none of its faults was seen before.
 - `reporting.py:54` `4b86f47f92ba`, more than one command to more than two. A real gap, and its check found a bug in the product: with two commands that each have a check of the same name, the report counted a catch for both when one had it. Fixed.
 - `record.py:53` `0a7cc56bba0f`, "project and settings" to "project or settings" in a message. I believe that it is harmless. "and" and "or" are operators in Python and also words in every English message, so this kind comes back.
+
+The runs with seeds 2 and 3 use the command above with one more name, `every_operator`, and with the checks that the misses of seed 1 brought.
+
+## The run with seed 3
+
+- 2026-12-25. The overseer stopped it after 56 minutes, because it was too slow. Eleven faults are too few for a number. So there is no second number yet, and only seed 1 ran to its end.
+- `faults.py:6` `70ce3be14718`, a Python string may have a prefix of three letters instead of two. I believe that it is harmless, because Python has no such prefix.
+- `__main__.py:334` `d1ac38dadcf1`, the JSON is not flushed at once. I believe that it is harmless, because Python writes it out when it ends, a moment later.
+
+## Why one fault costs minutes on this suite
+
+- 2026-12-25. The run with seed 1 took about 4 minutes for each fault. A clean run of the command took 291 seconds when I timed it, at a load of about 30 to 50 on 10 cores. 56 checks took 552 seconds together, two at a time. The processor time was 228 seconds, 166 of them in the system, so much of the rest is waiting.
+- Most checks start the whole tool one or more times, and each start copies a project, runs its command three times before the first fault and once after the last, and waits up to a second before a write. A user has this cost when the checks start programs. It is the suite and not the planting that is slow.
+- A miss costs one whole run of the command. A caught fault runs again until a check that caught it has three confirmed catches. In seed 1 the 27 catches came from about 15 different checks and only one had more than three, so by the outcomes about 23 of the 27 ran twice. `--first` makes these runs shorter, but the checks for the record come last, and their catches cost almost two whole runs.
+- What a user can do: give a short `--check`, let it stop at the first failure, put a limit on whatever can hang, and use `--since` or `--count`.
+
+## Using the tool
+
+- 2026-12-25. The progress line shows no change, only the place and the id, so a miss cannot be read before the run ends.
+- 2026-12-25. An interrupted run prints no report. Three hours of work can be lost with one Ctrl-C.
+- 2026-12-25. The progress line has no time, neither for one fault nor for what is left.
+- 2026-12-25. `git clone` of a local folder shares its object files. When another worktree writes the same object again, its time changes in the clone too, and the tool says that the project changed. `--no-hardlinks` avoids it. I believe this from the content of the eight files, and did not repeat it on purpose.
