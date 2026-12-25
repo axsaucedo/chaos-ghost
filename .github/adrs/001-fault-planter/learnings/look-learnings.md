@@ -1,0 +1,11 @@
+# Learnings: the look
+
+- 2026-12-25. Ctrl-C on a terminal does two things besides the signal: the terminal drops the output it has not shown yet, and it echoes `^C`. Both land in the middle of an escape when the program is drawing. The first typed Ctrl-C in a check broke the picture. While the bars fill, the tool now turns off the echo and the dropping, and only when it is in the foreground, since a program in the background is stopped for that.
+- 2026-12-25. A signal sent by a program would have hidden this. The check types `^C` on a pseudo-terminal that belongs to the run.
+- 2026-12-25. On macOS a pseudo-terminal gives an endless end of file once the leader of its session has ended. A reader that asks "is there something to read" before "has the program ended" never stops. The leader in our checks waits with `tcdrain` until all is read.
+- 2026-12-25. The check of Ctrl-C found a bug that has nothing to do with the look: a temporary file stayed in TMPDIR when Ctrl-C came between its making and the removal of its name. It now lies in the box.
+- 2026-12-25. The cursor stays in the first column after the live line is drawn, and the last column stays free. Otherwise a typed `^C` starts a new line and leaves the live line behind.
+- 2026-12-25. When the window gets narrower while the live line shows, a terminal that wraps old lines again can leave a piece of it above. This is not handled.
+- 2026-12-25. Bars of full cells in rows right under each other flow into one block. The ground beside a wrapped name goes on, so that it reads as one column and not as a wall with holes.
+- 2026-12-25. ADR-003 is silent on some points. Chosen: the commands get a short bar like the checks; the short bars are measured against the row that caught the most; the count in the live line is of the planted faults, and of the past fixes while those run; a warning such as `--no-sandbox` is bold and has no mark, because amber is for states; an error in the options has the red mark too, below argparse's usage line; `--help` stays plain; the turn of the colours goes by column plus row, as in phactory, so that the corners of the box have no seam.
+- 2026-12-25. With the box in two columns, a reader who goes row by row meets the past bugs before the other counts. Within each column the order is that of ADR-002.

@@ -1,5 +1,7 @@
 """The copy of the project, the sandbox, and the commands that run in it."""
-import hashlib, os, shutil, signal, stat, subprocess, sys, tempfile, time
+import hashlib, os, shutil, signal, stat, subprocess, tempfile, time
+
+from . import drawing
 
 PROFILE = """(version 1)
 (allow default)
@@ -143,7 +145,7 @@ def remove_box(box):
                     os.chmod(path, 0o700)
         shutil.rmtree(box['path'], ignore_errors=True)
     if os.path.exists(box['path']):
-        print(f"fault-planter: could not remove {box['path']}", file=sys.stderr)
+        drawing.error(f"fault-planter: could not remove {box['path']}")
 
 
 def run(box, command, limit=None, network=False):
@@ -157,7 +159,8 @@ def run(box, command, limit=None, network=False):
                  '-D', 'PROJECT=' + box['project'],
                  *[word for key, path in closed.items() for word in ('-D', f'{key}={path}')], *words]
     start = time.monotonic()
-    with tempfile.TemporaryFile() as out:
+    # In the box, so that an interrupt before its name is gone leaves nothing behind.
+    with tempfile.TemporaryFile(dir=box['path']) as out:
         process = subprocess.Popen(['nice', *words], cwd=box['src'], env=box['env'], stdin=subprocess.DEVNULL,
                                    stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
         try:
