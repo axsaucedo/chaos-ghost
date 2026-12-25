@@ -1,12 +1,8 @@
 """python3 -m fault_planter PROJECT [options]"""
 import argparse, os, re, shlex, signal, sys, time, traceback
 
-from . import budget, faults, history, naming, record, reporting, running
+from . import budget, drawing, faults, history, naming, record, reporting, running
 from .running import Stop
-
-
-def say(text):
-    print(text, file=sys.stderr, flush=True)
 
 
 def options():
@@ -20,6 +16,11 @@ def options():
         if not text.isdecimal():
             raise argparse.ArgumentTypeError('must be a whole number, 0 or more')
         return int(text)
+
+    def leave(status=0, message=''):
+        if message:
+            drawing.error(message.rstrip('\n'))
+        sys.exit(status)
 
     parser = argparse.ArgumentParser(prog='fault_planter', allow_abbrev=False, description='Plants small known '
                                      'faults in a copy of a project and counts how many its own checks catch.')
@@ -38,6 +39,7 @@ def options():
     parser.add_argument('--record', metavar='FILE', help=f'where the dated record goes ({record.USUAL})')
     parser.add_argument('--json', action='store_true', help='JSON on standard output')
     parser.add_argument('--no-sandbox', action='store_true', help='runs without containment')
+    parser.exit = leave
     args = parser.parse_args()
     args.check = list(dict.fromkeys(args.check or ['make test']))
     return args
@@ -113,7 +115,7 @@ def builders(args, box, by_file, clock):
             continue
         why = 'there is no usual build command'
         if build:
-            say(f'clean build: {name}')
+            drawing.now(f'clean build: {name}')
             code, took, _ = clean_run(box, build.format(files=shlex.join(files)), clock)
             if code == 0:
                 clock['builds'] += took
@@ -167,7 +169,7 @@ def clean_runs(args, box, known, clock):
     clock['before'] = clock['seconds'] - budget.left(clock)
     for command in args.check:
         for turn in range(3):
-            say(f'clean run {turn + 1} of 3: {command}')
+            drawing.now(f'clean run {turn + 1} of 3: {command}')
             code, took = clean_check(box, command, known, budget.left(clock))
             clock['checks'][command] = max(clock['checks'].get(command, 0), took)
             if code is None:
@@ -228,19 +230,23 @@ def measure(args, box, base, marks, clock):
             rest = sum(bool(fix['files']) for fix in fixes[number - 1:])
             notes.append(f'past bugs: the budget left no time for {rest} more')
             break
+        what = f"past fix {number} of {len(fixes)}", f"{fix['commit'][:10]} {fix['subject']}"
+        drawing.now(' '.join(what), said=False)
         past.append(timed(fix) if fix['files'] else fix)
-        say(f"past fix {number} of {len(fixes)} {past[-1]['outcome']} {fix['commit'][:10]} {fix['subject']}")
+        drawing.done(past[-1], f"{what[0]} {past[-1]['outcome']} {what[1]}")
     done = []
     for number, fault in enumerate(order, 1):
         if not fits(last):
             notes.append(f'the budget of {budget.spell(args.budget)} ended the run after {len(done)} of {places} places')
             break
+        what = f'{number} of {len(order)}', f"{fault['file']}:{fault['line']} {fault['id']}"
+        drawing.now(' '.join(what), said=False)
         done.append(timed(fault))
-        say(f"{number} of {len(order)} {done[-1]['outcome']} {fault['file']}:{fault['line']} {fault['id']}")
+        drawing.done(done[-1], f"{what[0]} {done[-1]['outcome']} {what[1]}")
     undone = any(fix['files'] for fix in past)
     if done or undone:
         for command in args.check:
-            say(f'clean run after the last fault: {command}')
+            drawing.now(f'clean run after the last fault: {command}')
             limit = max(budget.left(clock), limits[command])
             if clean_check(box, command, known, limit)[0] is None:
                 raise Stop(f'the last clean run does not end within {budget.spell(limit)}: {command}')
@@ -282,7 +288,7 @@ def measure(args, box, base, marks, clock):
 
 def tell(changed):
     if changed:
-        say('\n  '.join(['the project changed during the run, by a command or by somebody else:', *changed]))
+        drawing.error('\n  '.join(['the project changed during the run, by a command or by somebody else:', *changed]))
 
 
 def main():
@@ -295,7 +301,7 @@ def main():
     if top != project:
         raise Stop(f'{args.project} is not the top folder of a git repository, {top} is')
     if args.no_sandbox:
-        say('WARNING: no sandbox. A planted fault can delete or change real files.')
+        drawing.warn('WARNING: no sandbox. A planted fault can delete or change real files.')
     elif sys.platform != 'darwin':
         raise Stop('there is no sandbox on this system. --no-sandbox runs without one, '
                    'and then a planted fault can delete real files')
@@ -306,7 +312,9 @@ def main():
     start = time.monotonic()
     before, result = running.witness(project), None
     clock['end'] -= time.monotonic() - start  # the same walk comes again at the end
+    drawing.begin(clock)
     try:
+        drawing.now('copying the project', said=False)
         box = running.make_box(project, dict(args.env), not args.no_sandbox)
         try:
             result = measure(args, box, base, marks, clock)
@@ -317,6 +325,7 @@ def main():
         changed = sorted(p for p in before.keys() | after.keys() if before.get(p) != after.get(p))
         if not result:
             tell(changed)
+    drawing.end()
     result['notes'] += marked
     count, planted = result['summary'], len(result['faults']) - result['summary']['harmless']
     if count['exit'] == 2:
@@ -330,19 +339,23 @@ def main():
         count['exit'] = 2
     new, content = record.entry(project, commit, args, result), record.read(kept)
     change = record.change(content, new)
+    unwritten = None
+    if not changed:
+        try:
+            record.append(kept, content, new)
+        except OSError as error:
+            unwritten = f'the record cannot be written: {error}'
     if args.json:
         print(reporting.as_json(result), flush=True)
-        say(change)
+        print(change, file=sys.stderr, flush=True)
+    elif drawing.shows(sys.stdout):
+        drawing.report(os.path.basename(project), result, args.check, change)
     else:
         print(reporting.as_text(result, args.check), change, sep='\n\n', flush=True)
-    if changed:
-        # The faults ran in the copy, so the report holds.
-        tell(changed)
-        return 2
-    try:
-        record.append(kept, content, new)
-    except OSError as error:
-        say(f'the record cannot be written: {error}')
+    # When the project changed, the report still holds, since the faults ran in the copy.
+    tell(changed)
+    if unwritten:
+        drawing.error(unwritten)
     return count['exit']
 
 
@@ -359,13 +372,16 @@ if __name__ == '__main__':
     try:
         status = main()
     except Stop as stop:
-        say(f'fault-planter: {stop}')
+        drawing.error(f'fault-planter: {stop}')
         status = 2
     except KeyboardInterrupt:
-        say('fault-planter: interrupted')
+        drawing.error('fault-planter: interrupted')
         status = 2
     except Exception:
         # Python would end with 1, and 1 means that a fault was missed.
-        traceback.print_exc()
+        drawing.error(traceback.format_exc().rstrip('\n'))
         status = 2
+    finally:
+        running.ignore_signals()  # the cursor must come back
+        drawing.end()
     sys.exit(status)

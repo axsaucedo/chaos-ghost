@@ -145,7 +145,7 @@ class Look(Case):
                     packed = re.sub(r'[\s│█▏▎▍▌▋▊▉]', '', screen.text())
                     for line in plain.splitlines()[:-1]:
                         if 'tail' not in line:
-                            self.assertIn(re.sub(r'\s', '', line), packed)
+                            self.assertIn(re.sub(r'\s|\x1b\[31m', '', line), packed)
 
     def test_another_locale_gets_ascii(self):
         status, screen = self.drawn(self.small(), '--check', 'sh check.sh', '--count', '2', columns=40, lines=8,
