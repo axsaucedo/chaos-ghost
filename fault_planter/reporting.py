@@ -47,37 +47,48 @@ def past_lines(past, notes):
             '  ' + ', '.join(rest) + ' because the fix can no longer be undone', *said]
 
 
-def as_text(result, commands):
+def parts(result, commands):
+    """The words of the report, in its order, for the plain text and for the terminal."""
     count, faults, checks = result['summary'], result['faults'], result['checks']
 
     def named(check):
         return check['name'] + (f" ({check['command']})" if len(commands) > 1 else '')
 
-    lines = [f"{state} check: {named(check)}" for state in ('flaky', 'failing') for check in checks
-             if check['state'] == state]
-    lines += [''] if lines else []
-    lines += [f"caught {count['caught']} of {count['caught'] + count['missed']}",
-             f"invalid {count['invalid']}, timed out {count['timeout']}, harmless {count['harmless']}",
-             f"planted {len(faults) - count['harmless']} of {count['places']} places, seed {count['seed']}",
-             *(note for note in result['notes'] if note.startswith('the budget of ')),
-             *past_lines(result['past'], result['notes'])]
-    for outcome, title in ('missed', 'missed'), ('timeout', 'timed out'):
-        for fault in faults:
-            if fault['outcome'] == outcome:
-                lines += ['', f"{title} {fault['file']}:{fault['line']} {fault['id']}",
-                          '  - ' + short(fault['before'], [fault['after']]), '  + ' + short(fault['after'], [fault['before']])]
-    for outcome, title in ('missed', 'not noticed'), ('timeout', 'past fix timed out'):
-        for fix in result['past']:
-            if fix['outcome'] == outcome:
-                lines += ['', f"{title} {fix['commit'][:10]} {fix['subject']}",
-                          *('  ' + line for line in short_diff(fix['diff']))]
     caught = {command: sum(command in fault['commands'] for fault in faults) for command in commands}
-    lines += ['', 'commands:']
-    lines += [f'  caught {n}: {command}' for command, n in sorted(caught.items(), key=lambda item: -item[1])]
     steady = sorted((check for check in checks if check['state'] == 'steady'), key=lambda check: -check['caught'])
-    lines += ['', 'checks:'] if steady else []
+    rows = []
     for found, title in (True, 'a fault'), (False, 'none'):
         some = [check for check in steady if bool(check['caught']) == found]
-        lines += [f"  caught {check['caught']}{'' if found else ' in this sample'}: {named(check)}" for check in some[:20]]
-        lines += [f'  and {len(some) - 20} more that caught {title}, --json has all'] if len(some) > 20 else []
-    return '\n'.join(lines + ['', 'notes:'] + ['  ' + note for note in result['notes'] if note not in lines])
+        rows += [(check['caught'], f"caught {check['caught']}{'' if found else ' in this sample'}: {named(check)}")
+                 for check in some[:20]]
+        rows += [(None, f'and {len(some) - 20} more that caught {title}, --json has all')] if len(some) > 20 else []
+    return {
+        'unsteady': [(state, f'{state} check: {named(check)}') for state in ('flaky', 'failing') for check in checks
+                     if check['state'] == state],
+        'counts': [f"caught {count['caught']} of {count['caught'] + count['missed']}",
+                   f"invalid {count['invalid']}, timed out {count['timeout']}, harmless {count['harmless']}",
+                   f"planted {len(faults) - count['harmless']} of {count['places']} places, seed {count['seed']}",
+                   *(note for note in result['notes'] if note.startswith('the budget of '))],
+        'past': past_lines(result['past'], result['notes']),
+        'faults': [(title, fault) for outcome, title in (('missed', 'missed'), ('timeout', 'timed out'))
+                   for fault in faults if fault['outcome'] == outcome],
+        'fixes': [(title, fix) for outcome, title in (('missed', 'not noticed'), ('timeout', 'past fix timed out'))
+                  for fix in result['past'] if fix['outcome'] == outcome],
+        'commands': [(n, f'caught {n}: {command}') for command, n in sorted(caught.items(), key=lambda item: -item[1])],
+        'checks': rows,
+        'notes': [(None, note) for note in result['notes'] if not note.startswith(('the budget of ', 'past bugs: '))]}
+
+
+def as_text(result, commands):
+    part = parts(result, commands)
+    lines = [text for _, text in part['unsteady']]
+    lines += [''] if lines else []
+    lines += part['counts'] + part['past']
+    for title, fault in part['faults']:
+        lines += ['', f"{title} {fault['file']}:{fault['line']} {fault['id']}",
+                  '  - ' + short(fault['before'], [fault['after']]), '  + ' + short(fault['after'], [fault['before']])]
+    for title, fix in part['fixes']:
+        lines += ['', f"{title} {fix['commit'][:10]} {fix['subject']}", *('  ' + line for line in short_diff(fix['diff']))]
+    for name in 'commands', 'checks', 'notes':
+        lines += ['', name + ':', *('  ' + text for _, text in part[name])] if part[name] else []
+    return '\n'.join(lines)
