@@ -1,6 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 932 332" width="932" height="332" font-family="Menlo, Consolas, monospace" font-size="14.9">
-<title>python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0</title>
-<rect width="932" height="332" rx="10" fill="#10091a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 932 492" width="932" height="492" font-family="Menlo, Consolas, monospace" font-size="14.9">
+<title>mkdir -p tmp/demo/shop/.fault-planter
+echo &#x27;96a54e6a0dd7 taking off nothing changes nothing&#x27; &gt; tmp/demo/shop/.fault-planter/harmless.txt
+git -C tmp/demo/shop add .fault-planter
+git -C tmp/demo/shop commit -q -m &#x27;mark a harmless fault&#x27;
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0</title>
+<rect width="932" height="492" rx="10" fill="#10091a"/>
 <path transform="translate(16 16)" d="M9 10Q4.5 10 4.5 20" stroke="#a870ff" stroke-width="1.6" fill="none"/>
 <path transform="translate(25 16)" d="M0 10H9" stroke="#9f73ff" stroke-width="1.6" fill="none"/>
 <rect x="34" y="16" width="9.4" height="20" fill="#370d4d"/>
@@ -109,7 +113,7 @@
 <path transform="translate(907 36)" d="M4.5 0V20" stroke="#e064b2" stroke-width="1.6" fill="none"/>
 <text x="34" y="51" fill="#e8e2f2" textLength="54">caught</text>
 <text x="97" y="51" fill="#4e92ff" textLength="9" font-weight="bold">1</text>
-<text x="106" y="51" fill="#4596ff" textLength="9" font-weight="bold">8</text>
+<text x="106" y="51" fill="#4596ff" textLength="9" font-weight="bold">6</text>
 <text x="124" y="51" fill="#339dff" textLength="9" font-weight="bold">o</text>
 <text x="133" y="51" fill="#2aa0ff" textLength="9" font-weight="bold">f</text>
 <text x="151" y="51" fill="#18a7ff" textLength="9" font-weight="bold">2</text>
@@ -268,27 +272,17 @@
 <rect x="709" y="56" width="9.4" height="20" fill="#370d4d"/>
 <rect x="709" y="56" width="9.20" height="20" fill="#3b9de3"/>
 <rect x="718" y="56" width="9.4" height="20" fill="#370d4d"/>
-<rect x="718" y="56" width="9.20" height="20" fill="#4999dd"/>
+<rect x="718" y="56" width="6.95" height="20" fill="#4999dd"/>
 <rect x="727" y="56" width="9.4" height="20" fill="#370d4d"/>
-<rect x="727" y="56" width="9.20" height="20" fill="#5794d6"/>
 <rect x="736" y="56" width="9.4" height="20" fill="#370d4d"/>
-<rect x="736" y="56" width="9.20" height="20" fill="#6490d0"/>
 <rect x="745" y="56" width="9.4" height="20" fill="#370d4d"/>
-<rect x="745" y="56" width="9.20" height="20" fill="#728bc9"/>
 <rect x="754" y="56" width="9.4" height="20" fill="#370d4d"/>
-<rect x="754" y="56" width="9.20" height="20" fill="#8087c3"/>
 <rect x="763" y="56" width="9.4" height="20" fill="#370d4d"/>
-<rect x="763" y="56" width="9.20" height="20" fill="#8d83bd"/>
 <rect x="772" y="56" width="9.4" height="20" fill="#370d4d"/>
-<rect x="772" y="56" width="9.20" height="20" fill="#9b7eb6"/>
 <rect x="781" y="56" width="9.4" height="20" fill="#370d4d"/>
-<rect x="781" y="56" width="9.20" height="20" fill="#a87ab0"/>
 <rect x="790" y="56" width="9.4" height="20" fill="#370d4d"/>
-<rect x="790" y="56" width="9.20" height="20" fill="#b675a9"/>
 <rect x="799" y="56" width="9.4" height="20" fill="#370d4d"/>
-<rect x="799" y="56" width="9.20" height="20" fill="#c471a3"/>
 <rect x="808" y="56" width="9.4" height="20" fill="#370d4d"/>
-<rect x="808" y="56" width="3.58" height="20" fill="#d16d9c"/>
 <rect x="817" y="56" width="9.4" height="20" fill="#370d4d"/>
 <rect x="826" y="56" width="9.4" height="20" fill="#370d4d"/>
 <rect x="835" y="56" width="9.4" height="20" fill="#370d4d"/>
@@ -444,20 +438,60 @@
 <text x="160" y="231" fill="#8a829e" textLength="9">:</text>
 <text x="16" y="271" fill="#fbb729" textLength="9" font-weight="bold">▲</text>
 <text x="34" y="271" fill="#fbb729" textLength="54" font-weight="bold">missed</text>
-<text x="97" y="271" fill="#e8e2f2" textLength="90" font-weight="bold">shop.py:17</text>
-<text x="196" y="271" fill="#8a829e" textLength="108">0e0d24a43344</text>
+<text x="97" y="271" fill="#e8e2f2" textLength="90" font-weight="bold">shop.py:15</text>
+<text x="196" y="271" fill="#8a829e" textLength="108">78eed3a4f680</text>
 <text x="34" y="291" fill="#8a829e" textLength="9">-</text>
-<text x="52" y="291" fill="#8a829e" textLength="54">return</text>
-<text x="115" y="291" fill="#e8e2f2" textLength="36" font-weight="bold">1500</text>
-<text x="160" y="291" fill="#8a829e" textLength="18">if</text>
-<text x="187" y="291" fill="#8a829e" textLength="63">express</text>
-<text x="259" y="291" fill="#8a829e" textLength="36">else</text>
-<text x="304" y="291" fill="#8a829e" textLength="27">500</text>
+<text x="52" y="291" fill="#8a829e" textLength="18">if</text>
+<text x="79" y="291" fill="#8a829e" textLength="45">total</text>
+<text x="133" y="291" fill="#e8e2f2" textLength="18" font-weight="bold">&gt;=</text>
+<text x="160" y="291" fill="#8a829e" textLength="36">5000</text>
+<text x="205" y="291" fill="#8a829e" textLength="27">and</text>
+<text x="241" y="291" fill="#8a829e" textLength="27">not</text>
+<text x="277" y="291" fill="#8a829e" textLength="72">express:</text>
 <text x="34" y="311" fill="#8a829e" textLength="9">+</text>
-<text x="52" y="311" fill="#8a829e" textLength="54">return</text>
-<text x="115" y="311" fill="#e8e2f2" textLength="36" font-weight="bold">1501</text>
-<text x="160" y="311" fill="#8a829e" textLength="18">if</text>
-<text x="187" y="311" fill="#8a829e" textLength="63">express</text>
-<text x="259" y="311" fill="#8a829e" textLength="36">else</text>
-<text x="304" y="311" fill="#8a829e" textLength="27">500</text>
+<text x="52" y="311" fill="#8a829e" textLength="18">if</text>
+<text x="79" y="311" fill="#8a829e" textLength="45">total</text>
+<text x="133" y="311" fill="#e8e2f2" textLength="9" font-weight="bold">&gt;</text>
+<text x="151" y="311" fill="#8a829e" textLength="36">5000</text>
+<text x="196" y="311" fill="#8a829e" textLength="27">and</text>
+<text x="232" y="311" fill="#8a829e" textLength="27">not</text>
+<text x="268" y="311" fill="#8a829e" textLength="72">express:</text>
+<text x="16" y="351" fill="#fbb729" textLength="9" font-weight="bold">▲</text>
+<text x="34" y="351" fill="#fbb729" textLength="54" font-weight="bold">missed</text>
+<text x="97" y="351" fill="#e8e2f2" textLength="90" font-weight="bold">shop.py:15</text>
+<text x="196" y="351" fill="#8a829e" textLength="108">672f126a5d13</text>
+<text x="34" y="371" fill="#8a829e" textLength="9">-</text>
+<text x="52" y="371" fill="#8a829e" textLength="18">if</text>
+<text x="79" y="371" fill="#8a829e" textLength="45">total</text>
+<text x="133" y="371" fill="#8a829e" textLength="18">&gt;=</text>
+<text x="160" y="371" fill="#e8e2f2" textLength="36" font-weight="bold">5000</text>
+<text x="205" y="371" fill="#8a829e" textLength="27">and</text>
+<text x="241" y="371" fill="#8a829e" textLength="27">not</text>
+<text x="277" y="371" fill="#8a829e" textLength="72">express:</text>
+<text x="34" y="391" fill="#8a829e" textLength="9">+</text>
+<text x="52" y="391" fill="#8a829e" textLength="18">if</text>
+<text x="79" y="391" fill="#8a829e" textLength="45">total</text>
+<text x="133" y="391" fill="#8a829e" textLength="18">&gt;=</text>
+<text x="160" y="391" fill="#e8e2f2" textLength="36" font-weight="bold">5001</text>
+<text x="205" y="391" fill="#8a829e" textLength="27">and</text>
+<text x="241" y="391" fill="#8a829e" textLength="27">not</text>
+<text x="277" y="391" fill="#8a829e" textLength="72">express:</text>
+<text x="16" y="431" fill="#fbb729" textLength="9" font-weight="bold">▲</text>
+<text x="34" y="431" fill="#fbb729" textLength="54" font-weight="bold">missed</text>
+<text x="97" y="431" fill="#e8e2f2" textLength="90" font-weight="bold">shop.py:17</text>
+<text x="196" y="431" fill="#8a829e" textLength="108">0e0d24a43344</text>
+<text x="34" y="451" fill="#8a829e" textLength="9">-</text>
+<text x="52" y="451" fill="#8a829e" textLength="54">return</text>
+<text x="115" y="451" fill="#e8e2f2" textLength="36" font-weight="bold">1500</text>
+<text x="160" y="451" fill="#8a829e" textLength="18">if</text>
+<text x="187" y="451" fill="#8a829e" textLength="63">express</text>
+<text x="259" y="451" fill="#8a829e" textLength="36">else</text>
+<text x="304" y="451" fill="#8a829e" textLength="27">500</text>
+<text x="34" y="471" fill="#8a829e" textLength="9">+</text>
+<text x="52" y="471" fill="#8a829e" textLength="54">return</text>
+<text x="115" y="471" fill="#e8e2f2" textLength="36" font-weight="bold">1501</text>
+<text x="160" y="471" fill="#8a829e" textLength="18">if</text>
+<text x="187" y="471" fill="#8a829e" textLength="63">express</text>
+<text x="259" y="471" fill="#8a829e" textLength="36">else</text>
+<text x="304" y="471" fill="#8a829e" textLength="27">500</text>
 </svg>
