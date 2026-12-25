@@ -76,7 +76,7 @@ The runs with seeds 2 and 3 use the command above with one more name, `every_ope
 
 ## Why one fault costs five minutes, measured
 
-- 2026-12-25. In this sample the four clean runs took about 250 seconds each at a load of 7 to 11, so 17 of the 45 minutes went before and after the faults. The ten faults took 28 minutes, 2.8 minutes each. The three misses took 216, 219 and 229 seconds, and the catches between 3 and 439 seconds. In seed 3 it was about 5 minutes per fault, with the machine busier.
+- 2026-12-25. In this sample the four clean runs took about 250 seconds each at a load of 7 to 11, so 17 of the 45 minutes went before and after the faults. The ten faults took 28 minutes, 2.8 minutes each. The three misses took 216, 219 and 229 seconds, and the catches between 3 and 439 seconds. Seed 3 needed 56 minutes for eleven faults, clean runs included, which is where the five minutes come from.
 - A clean run is slow because its checks start the whole tool. One start on a project of one line, with the check `true` and one fault, takes 3.1 to 3.8 seconds. In a profile of 3.75 seconds, 1.5 went into `lsof`, which looks after each of 8 commands for processes that left their group (0.2 seconds each with 946 processes on the machine), and about 1.5 into waiting until a changed file has a newer time stamp. Both are there for safety and for right answers, so they stay.
 - The kernel had 41 of the 52 processor minutes of the sample, which fits `lsof` and the many starts.
 - A user meets the first part, a whole run of the checks for each fault and often two for a catch. The second part is about a second for each run of a command, which matters only for checks that start this tool, or that take no time at all.
