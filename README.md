@@ -28,6 +28,8 @@ python3 -m fault_planter ~/code/shop --json                               # for 
 
 Faults are planted in Python, Go, Rust, JavaScript, TypeScript and C. Files in other languages are counted in a note. Failing checks are named for pytest, unittest, go test, cargo test, node, TAP and cram. For any other runner the result is per command.
 
+On a terminal the progress and the report are drawn in colour, and `make look` shows how with a recorded run. In a pipe, with `--json` and with `NO_COLOR=1` there is only plain text.
+
 Useful options:
 
 - `--check CMD` may be given more than once, and the report says what each command caught.
