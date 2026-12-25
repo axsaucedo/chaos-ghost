@@ -177,6 +177,12 @@ class Look(Case):
         self.assertEqual(status, 2)
         self.assertIn('✕ fault-planter: the check fails on the clean project, and names no check that fails: false\n', screen.text())
 
+    def test_a_long_error_is_wrapped(self):
+        status, screen = self.drawn(self.small(), '--check', 'echo the harbour is closed today; false', columns=40)
+        self.assertEqual(status, 2)
+        words = ' '.join(screen.text().split())
+        self.assertIn('✕ fault-planter: the check fails on the clean project, and names no check that fails:', words)
+
     def test_make_look_shows_a_recorded_run(self):
         for columns, env in (30, {}), (60, {'PH_PANE': 'x', 'LC_ALL': 'C'}):
             start = time.monotonic()
