@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 932 232" width="932" height="232" font-family="Menlo, Consolas, monospace" font-size="14.9">
+<title>python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl</title>
+<rect width="932" height="232" rx="10" fill="#10091a"/>
+<text x="16" y="31" fill="#e8e2f2" textLength="81" font-weight="bold">commands:</text>
+<rect x="34" y="36" width="9.4" height="20" fill="#370d4d"/>
+<rect x="34" y="36" width="9.20" height="20" fill="#8d7aff"/>
+<rect x="43" y="36" width="9.4" height="20" fill="#370d4d"/>
+<rect x="43" y="36" width="9.20" height="20" fill="#847eff"/>
+<rect x="52" y="36" width="9.4" height="20" fill="#370d4d"/>
+<rect x="52" y="36" width="9.20" height="20" fill="#7b81ff"/>
+<rect x="61" y="36" width="9.4" height="20" fill="#370d4d"/>
+<rect x="61" y="36" width="9.20" height="20" fill="#7285ff"/>
+<rect x="70" y="36" width="9.4" height="20" fill="#370d4d"/>
+<rect x="70" y="36" width="9.20" height="20" fill="#6988ff"/>
+<rect x="79" y="36" width="9.4" height="20" fill="#370d4d"/>
+<rect x="79" y="36" width="9.20" height="20" fill="#608bff"/>
+<rect x="88" y="36" width="9.4" height="20" fill="#370d4d"/>
+<rect x="88" y="36" width="9.20" height="20" fill="#578fff"/>
+<rect x="97" y="36" width="9.4" height="20" fill="#370d4d"/>
+<rect x="97" y="36" width="9.20" height="20" fill="#4e92ff"/>
+<rect x="106" y="36" width="9.4" height="20" fill="#370d4d"/>
+<rect x="106" y="36" width="9.20" height="20" fill="#4596ff"/>
+<rect x="115" y="36" width="9.4" height="20" fill="#370d4d"/>
+<rect x="115" y="36" width="9.20" height="20" fill="#3c99ff"/>
+<text x="133" y="51" fill="#e8e2f2" textLength="54">caught</text>
+<text x="196" y="51" fill="#e8e2f2" textLength="27">16:</text>
+<text x="232" y="51" fill="#e8e2f2" textLength="36">make</text>
+<text x="277" y="51" fill="#e8e2f2" textLength="36">test</text>
+<text x="16" y="91" fill="#e8e2f2" textLength="63" font-weight="bold">checks:</text>
+<rect x="34" y="96" width="9.4" height="20" fill="#370d4d"/>
+<rect x="34" y="96" width="9.20" height="20" fill="#8d7aff"/>
+<rect x="43" y="96" width="9.4" height="20" fill="#370d4d"/>
+<rect x="43" y="96" width="9.20" height="20" fill="#847eff"/>
+<rect x="52" y="96" width="9.4" height="20" fill="#370d4d"/>
+<rect x="52" y="96" width="9.20" height="20" fill="#7b81ff"/>
+<rect x="61" y="96" width="9.4" height="20" fill="#370d4d"/>
+<rect x="61" y="96" width="9.20" height="20" fill="#7285ff"/>
+<rect x="70" y="96" width="9.4" height="20" fill="#370d4d"/>
+<rect x="70" y="96" width="9.20" height="20" fill="#6988ff"/>
+<rect x="79" y="96" width="9.4" height="20" fill="#370d4d"/>
+<rect x="79" y="96" width="5.83" height="20" fill="#608bff"/>
+<rect x="88" y="96" width="9.4" height="20" fill="#370d4d"/>
+<rect x="97" y="96" width="9.4" height="20" fill="#370d4d"/>
+<rect x="106" y="96" width="9.4" height="20" fill="#370d4d"/>
+<rect x="115" y="96" width="9.4" height="20" fill="#370d4d"/>
+<text x="133" y="111" fill="#e8e2f2" textLength="54">caught</text>
+<text x="196" y="111" fill="#e8e2f2" textLength="18">9:</text>
+<text x="223" y="111" fill="#e8e2f2" textLength="81">test_many</text>
+<text x="313" y="111" fill="#e8e2f2" textLength="243">(test_shop.Price.test_many)</text>
+<rect x="34" y="116" width="9.4" height="20" fill="#370d4d"/>
+<rect x="34" y="116" width="9.20" height="20" fill="#847eff"/>
+<rect x="43" y="116" width="9.4" height="20" fill="#370d4d"/>
+<rect x="43" y="116" width="9.20" height="20" fill="#7b81ff"/>
+<rect x="52" y="116" width="9.4" height="20" fill="#370d4d"/>
+<rect x="52" y="116" width="9.20" height="20" fill="#7285ff"/>
+<rect x="61" y="116" width="9.4" height="20" fill="#370d4d"/>
+<rect x="61" y="116" width="1.32" height="20" fill="#6988ff"/>
+<rect x="70" y="116" width="9.4" height="20" fill="#370d4d"/>
+<rect x="79" y="116" width="9.4" height="20" fill="#370d4d"/>
+<rect x="88" y="116" width="9.4" height="20" fill="#370d4d"/>
+<rect x="97" y="116" width="9.4" height="20" fill="#370d4d"/>
+<rect x="106" y="116" width="9.4" height="20" fill="#370d4d"/>
+<rect x="115" y="116" width="9.4" height="20" fill="#370d4d"/>
+<text x="133" y="131" fill="#e8e2f2" textLength="54">caught</text>
+<text x="196" y="131" fill="#e8e2f2" textLength="18">5:</text>
+<text x="223" y="131" fill="#e8e2f2" textLength="90">test_a_few</text>
+<text x="322" y="131" fill="#e8e2f2" textLength="252">(test_shop.Price.test_a_few)</text>
+<rect x="34" y="136" width="9.4" height="20" fill="#370d4d"/>
+<rect x="34" y="136" width="9.20" height="20" fill="#7b81ff"/>
+<rect x="43" y="136" width="9.4" height="20" fill="#370d4d"/>
+<rect x="43" y="136" width="9.20" height="20" fill="#7285ff"/>
+<rect x="52" y="136" width="9.4" height="20" fill="#370d4d"/>
+<rect x="52" y="136" width="4.70" height="20" fill="#6988ff"/>
+<rect x="61" y="136" width="9.4" height="20" fill="#370d4d"/>
+<rect x="70" y="136" width="9.4" height="20" fill="#370d4d"/>
+<rect x="79" y="136" width="9.4" height="20" fill="#370d4d"/>
+<rect x="88" y="136" width="9.4" height="20" fill="#370d4d"/>
+<rect x="97" y="136" width="9.4" height="20" fill="#370d4d"/>
+<rect x="106" y="136" width="9.4" height="20" fill="#370d4d"/>
+<rect x="115" y="136" width="9.4" height="20" fill="#370d4d"/>
+<text x="133" y="151" fill="#e8e2f2" textLength="54">caught</text>
+<text x="196" y="151" fill="#e8e2f2" textLength="18">4:</text>
+<text x="223" y="151" fill="#e8e2f2" textLength="207">test_a_small_order_pays</text>
+<text x="439" y="151" fill="#e8e2f2" textLength="396">(test_shop.Shipping.test_a_small_order_pays)</text>
+<rect x="34" y="156" width="9.4" height="20" fill="#370d4d"/>
+<rect x="34" y="156" width="9.20" height="20" fill="#7285ff"/>
+<rect x="43" y="156" width="9.4" height="20" fill="#370d4d"/>
+<rect x="43" y="156" width="8.07" height="20" fill="#6988ff"/>
+<rect x="52" y="156" width="9.4" height="20" fill="#370d4d"/>
+<rect x="61" y="156" width="9.4" height="20" fill="#370d4d"/>
+<rect x="70" y="156" width="9.4" height="20" fill="#370d4d"/>
+<rect x="79" y="156" width="9.4" height="20" fill="#370d4d"/>
+<rect x="88" y="156" width="9.4" height="20" fill="#370d4d"/>
+<rect x="97" y="156" width="9.4" height="20" fill="#370d4d"/>
+<rect x="106" y="156" width="9.4" height="20" fill="#370d4d"/>
+<rect x="115" y="156" width="9.4" height="20" fill="#370d4d"/>
+<text x="133" y="171" fill="#e8e2f2" textLength="54">caught</text>
+<text x="196" y="171" fill="#e8e2f2" textLength="18">3:</text>
+<text x="223" y="171" fill="#e8e2f2" textLength="234">test_a_large_order_is_free</text>
+<text x="466" y="171" fill="#e8e2f2" textLength="423">(test_shop.Shipping.test_a_large_order_is_free)</text>
+<rect x="34" y="176" width="9.4" height="20" fill="#370d4d"/>
+<rect x="43" y="176" width="9.4" height="20" fill="#370d4d"/>
+<rect x="52" y="176" width="9.4" height="20" fill="#370d4d"/>
+<rect x="61" y="176" width="9.4" height="20" fill="#370d4d"/>
+<rect x="70" y="176" width="9.4" height="20" fill="#370d4d"/>
+<rect x="79" y="176" width="9.4" height="20" fill="#370d4d"/>
+<rect x="88" y="176" width="9.4" height="20" fill="#370d4d"/>
+<rect x="97" y="176" width="9.4" height="20" fill="#370d4d"/>
+<rect x="106" y="176" width="9.4" height="20" fill="#370d4d"/>
+<rect x="115" y="176" width="9.4" height="20" fill="#370d4d"/>
+<text x="133" y="191" fill="#8a829e" textLength="54">caught</text>
+<text x="196" y="191" fill="#8a829e" textLength="9">0</text>
+<text x="214" y="191" fill="#8a829e" textLength="18">in</text>
+<text x="241" y="191" fill="#8a829e" textLength="36">this</text>
+<text x="286" y="191" fill="#8a829e" textLength="63">sample:</text>
+<text x="358" y="191" fill="#8a829e" textLength="198">test_the_shop_is_there</text>
+<rect x="34" y="196" width="9.4" height="20" fill="#370d4d"/>
+<rect x="43" y="196" width="9.4" height="20" fill="#370d4d"/>
+<rect x="52" y="196" width="9.4" height="20" fill="#370d4d"/>
+<rect x="61" y="196" width="9.4" height="20" fill="#370d4d"/>
+<rect x="70" y="196" width="9.4" height="20" fill="#370d4d"/>
+<rect x="79" y="196" width="9.4" height="20" fill="#370d4d"/>
+<rect x="88" y="196" width="9.4" height="20" fill="#370d4d"/>
+<rect x="97" y="196" width="9.4" height="20" fill="#370d4d"/>
+<rect x="106" y="196" width="9.4" height="20" fill="#370d4d"/>
+<rect x="115" y="196" width="9.4" height="20" fill="#370d4d"/>
+<text x="151" y="211" fill="#8a829e" textLength="369">(test_shop.Import.test_the_shop_is_there)</text>
+</svg>

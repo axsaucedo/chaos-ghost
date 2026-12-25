@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 932 332" width="932" height="332" font-family="Menlo, Consolas, monospace" font-size="14.9">
+<title>python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl</title>
+<rect width="932" height="332" rx="10" fill="#10091a"/>
+<text x="16" y="31" fill="#fbb729" textLength="9">▲</text>
+<text x="34" y="31" fill="#fbb729" textLength="54">missed</text>
+<text x="115" y="31" fill="#8a829e" textLength="90">d4f2a6b9c4</text>
+<text x="214" y="31" fill="#e8e2f2" textLength="36">fix:</text>
+<text x="259" y="31" fill="#e8e2f2" textLength="18">an</text>
+<text x="286" y="31" fill="#e8e2f2" textLength="45">order</text>
+<text x="340" y="31" fill="#e8e2f2" textLength="18">of</text>
+<text x="367" y="31" fill="#e8e2f2" textLength="63">exactly</text>
+<text x="439" y="31" fill="#e8e2f2" textLength="45">50.00</text>
+<text x="493" y="31" fill="#e8e2f2" textLength="45">ships</text>
+<text x="547" y="31" fill="#e8e2f2" textLength="27">for</text>
+<text x="583" y="31" fill="#e8e2f2" textLength="36">free</text>
+<text x="16" y="51" fill="#29c979" textLength="9">●</text>
+<text x="34" y="51" fill="#29c979" textLength="54">caught</text>
+<text x="115" y="51" fill="#8a829e" textLength="90">1d81813279</text>
+<text x="214" y="51" fill="#e8e2f2" textLength="36">fix:</text>
+<text x="259" y="51" fill="#e8e2f2" textLength="27">ten</text>
+<text x="295" y="51" fill="#e8e2f2" textLength="45">units</text>
+<text x="349" y="51" fill="#e8e2f2" textLength="27">get</text>
+<text x="385" y="51" fill="#e8e2f2" textLength="27">the</text>
+<text x="421" y="51" fill="#e8e2f2" textLength="72">discount</text>
+<text x="502" y="51" fill="#e8e2f2" textLength="27">too</text>
+<text x="16" y="71" fill="#29c979" textLength="9">●</text>
+<text x="34" y="71" fill="#29c979" textLength="54">caught</text>
+<text x="115" y="71" fill="#e8e2f2" textLength="81">shop.py:7</text>
+<text x="205" y="71" fill="#8a829e" textLength="108">215a7c65fe31</text>
+<text x="16" y="91" fill="#29c979" textLength="9">●</text>
+<text x="34" y="91" fill="#29c979" textLength="54">caught</text>
+<text x="115" y="91" fill="#e8e2f2" textLength="90">shop.py:17</text>
+<text x="214" y="91" fill="#8a829e" textLength="108">53d8b7a95606</text>
+<text x="16" y="111" fill="#29c979" textLength="9">●</text>
+<text x="34" y="111" fill="#29c979" textLength="54">caught</text>
+<text x="115" y="111" fill="#e8e2f2" textLength="81">shop.py:7</text>
+<text x="205" y="111" fill="#8a829e" textLength="108">180122e16a2a</text>
+<text x="16" y="131" fill="#fbb729" textLength="9">▲</text>
+<text x="34" y="131" fill="#fbb729" textLength="54">missed</text>
+<text x="115" y="131" fill="#e8e2f2" textLength="81">shop.py:8</text>
+<text x="205" y="131" fill="#8a829e" textLength="108">abb3d9c7e90b</text>
+<text x="16" y="151" fill="#29c979" textLength="9">●</text>
+<text x="34" y="151" fill="#29c979" textLength="54">caught</text>
+<text x="115" y="151" fill="#e8e2f2" textLength="81">shop.py:7</text>
+<text x="205" y="151" fill="#8a829e" textLength="108">6287a44bbd60</text>
+<text x="16" y="171" fill="#29c979" textLength="9">●</text>
+<text x="34" y="171" fill="#29c979" textLength="54">caught</text>
+<text x="115" y="171" fill="#e8e2f2" textLength="90">shop.py:15</text>
+<text x="214" y="171" fill="#8a829e" textLength="108">302616c9306a</text>
+<text x="16" y="191" fill="#29c979" textLength="9">●</text>
+<text x="34" y="191" fill="#29c979" textLength="54">caught</text>
+<text x="115" y="191" fill="#e8e2f2" textLength="90">shop.py:13</text>
+<text x="214" y="191" fill="#8a829e" textLength="108">27a3acdb3b02</text>
+<text x="16" y="211" fill="#fbb729" textLength="9">▲</text>
+<text x="34" y="211" fill="#fbb729" textLength="54">missed</text>
+<text x="115" y="211" fill="#e8e2f2" textLength="81">shop.py:8</text>
+<text x="205" y="211" fill="#8a829e" textLength="108">96a54e6a0dd7</text>
+<text x="16" y="231" fill="#fbb729" textLength="9">▲</text>
+<text x="34" y="231" fill="#fbb729" textLength="54">missed</text>
+<text x="115" y="231" fill="#e8e2f2" textLength="90">shop.py:15</text>
+<text x="214" y="231" fill="#8a829e" textLength="108">78eed3a4f680</text>
+<text x="16" y="251" fill="#29c979" textLength="9">●</text>
+<text x="34" y="251" fill="#29c979" textLength="54">caught</text>
+<text x="115" y="251" fill="#e8e2f2" textLength="81">shop.py:9</text>
+<text x="205" y="251" fill="#8a829e" textLength="108">8b028c6f52c0</text>
+<text x="16" y="271" fill="#29c979" textLength="9">●</text>
+<text x="34" y="271" fill="#29c979" textLength="54">caught</text>
+<text x="115" y="271" fill="#e8e2f2" textLength="81">shop.py:7</text>
+<text x="205" y="271" fill="#8a829e" textLength="108">8f799c2e11c5</text>
+<text x="16" y="291" fill="#29c979" textLength="9">●</text>
+<text x="34" y="291" fill="#29c979" textLength="54">caught</text>
+<text x="115" y="291" fill="#e8e2f2" textLength="90">shop.py:16</text>
+<text x="214" y="291" fill="#8a829e" textLength="108">3ea895c24d08</text>
+<rect x="529" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="529" y="296" width="4.70" height="20" fill="#9f73ff"/>
+<rect x="538" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="547" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="556" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="565" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="574" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="583" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="592" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="601" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="610" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="619" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="628" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="637" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="646" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="655" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="664" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="673" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="682" y="296" width="9.4" height="20" fill="#370d4d"/>
+<rect x="691" y="296" width="9.4" height="20" fill="#370d4d"/>
+<text x="16" y="311" fill="#a870ff" textLength="9" font-weight="bold">◑</text>
+<text x="34" y="311" fill="#e8e2f2" textLength="18">13</text>
+<text x="61" y="311" fill="#e8e2f2" textLength="18">of</text>
+<text x="88" y="311" fill="#e8e2f2" textLength="18">21</text>
+<text x="115" y="311" fill="#e8e2f2" textLength="81">shop.py:6</text>
+<text x="718" y="311" fill="#8a829e" textLength="36">0:16</text>
+<text x="763" y="311" fill="#8a829e" textLength="18">of</text>
+<text x="790" y="311" fill="#8a829e" textLength="27">10m</text>
+<text x="835" y="311" fill="#29c979" textLength="9">●</text>
+<text x="853" y="311" fill="#e8e2f2" textLength="9" font-weight="bold">9</text>
+<text x="880" y="311" fill="#fbb729" textLength="9">▲</text>
+<text x="898" y="311" fill="#e8e2f2" textLength="9" font-weight="bold">3</text>
+</svg>
