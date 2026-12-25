@@ -97,6 +97,7 @@ def table(known, faults, past):
     rows = []
     for command, name in keys:
         word = state(known, command, name)
-        caught = sum(name in fault['checks'] for fault in faults) if word == 'steady' else 0
+        # Another command can have a check of the same name, so each looks at its own first run.
+        caught = sum(name in fault['runs'][command][0][1] for fault in faults if fault['runs']) if word == 'steady' else 0
         rows.append({'name': name, 'command': command, 'state': word, 'caught': caught})
     return rows
