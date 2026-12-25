@@ -164,6 +164,9 @@ class Copy(Case):
         self.git(main, 'clone', '-q', '--bare', main, bare)
         self.git(bare, 'worktree', 'add', '-q', self.dir + '/bare/side', 'side')
         self.clean(self.dir + '/bare/side', check)
+        # With the history in another place, git names that place as the main checkout.
+        self.git(self.dir, 'clone', '-q', '-b', 'side', '--separate-git-dir', self.dir + '/history', main, self.dir + '/apart')
+        self.clean(self.dir + '/apart', check)
 
     @outside_only
     def test_a_linked_worktree_cannot_read_the_main_checkout(self):
