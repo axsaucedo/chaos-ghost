@@ -207,6 +207,7 @@ class Rules(Case):
             ('b.go', 7, 'var ok = false /* 7 + 7 */'), ('c.c', 3, '#define N 4 // 4 + 4'),
             ('d.ts', 1, 'const x = a !== 1;'), ('d.ts', 1, 'const x = a === 2;'),
             ('e.rs', 2, '*x >= 1'), ('e.rs', 2, '*x > 2')})
+        self.assertEqual(len(result['faults']), 10)  # none twice, also not in the name of the file that cannot be read
         notes = '\n'.join(result['notes'])
         self.assertIn('1 .sh', notes)
         self.assertIn('latin.py', notes)
@@ -243,6 +244,11 @@ class Rules(Case):
 
 class Report(Case):
     source = 'own rule'
+
+    def test_a_long_line_is_cut_only_where_something_is_missing(self):
+        long = 'x = 1  # ' + 'y' * 300
+        text = self.tool(self.project({'a.py': long + '\n'}), '--check', 'true')[1]
+        self.assertIn(f'  - {long[:190]}...\n', text)
 
     def test_text_and_json_say_the_same(self):
         project = self.project({'step.py': 'STEP = 1\n', 'more.py': 'MORE = 1\n'})
