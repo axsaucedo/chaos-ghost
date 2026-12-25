@@ -1,0 +1,11 @@
+clean build: Python
+clean run 1 of 3: make test
+clean run 2 of 3: make test
+clean run 3 of 3: make test
+past fix 1 of 2 missed COMMIT fix: a name with blanks around it
+past fix 2 of 2 caught COMMIT fix: the fee is too low
+1 of 4 caught harbour/fee.py:4 04b509c08f20
+2 of 4 caught harbour/drain.py:3 d6ec0595b01e
+3 of 4 missed harbour/banner.py:2 e08c0dcf5092
+4 of 4 missed harbour/fee.py:3 44f5fb036faf
+clean run after the last fault: make test
