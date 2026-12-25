@@ -40,6 +40,17 @@ Useful options:
 
 `--help` lists them all. The exit status is 0 when every planted fault was caught, 1 when one was missed or ran too long, and 2 when the run could not be made or trusted.
 
+## How long it takes
+
+One run of your checks, times the faults, and more. The checks run three times before the first fault and once after the last. A fault that is missed costs one whole run. A fault that is caught is run a second time, until the check that caught it has three confirmed catches. So with checks that take a minute, the default budget of 10 minutes plants about four faults.
+
+This tool's own checks take about five minutes on a busy laptop, because each of them starts a program that runs other checks. One fault costs about as much, and all of its thousand places would take days. The run ends at the budget and reports a fair sample, so give it less to run:
+
+- Give `--check` a quick part of the checks, and let it stop at the first failure, as `pytest -x` does.
+- Plant only what a branch changed, with `--since main`.
+- Give each thing that can hang a time limit of its own in your checks. A fault that hangs is ended after five times a clean run, and tried once more with twice that, so it can cost fifteen clean runs.
+- Raise `--budget` for a run at night.
+
 ## Mark a fault as harmless
 
 Put its id and a reason in `.fault-planter/harmless.txt` in your project and commit it:
@@ -55,6 +66,8 @@ The fault then leaves the rate, and the report shows how many there are. A mark 
 Your working copy is never written to. The tool compares every file before and after, and says so if something changed. Faulty code runs in a copy, in a macOS sandbox: it can write only there, reach only localhost, and not signal your other programs. It gets a short list of environment variables and none of your tokens, unless you pass one with `--env`.
 
 Two things stay open. Faulty code can reach services on localhost, so stop a local database that you care about. And it can read other files, though it cannot send them anywhere. `--no-sandbox` takes all of this away.
+
+The sandbox gives out no terminal, so a check that opens one of its own, with Python's `pty` for example, fails on the clean project. Leave it out with `--check`.
 
 Each run adds a line to `~/.local/state/fault-planter/record.jsonl` and tells you what changed since the last run with the same settings. The line holds the commands, so do not write a secret into one.
 
