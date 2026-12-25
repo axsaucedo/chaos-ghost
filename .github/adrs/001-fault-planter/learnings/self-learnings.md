@@ -7,6 +7,7 @@ Both runs plant in a clone of the branch without the holdouts, with `--past 0`. 
 | Seed | Budget | Caught | Missed | Invalid | Timed out | Planted | Minutes |
 |---|---|---|---|---|---|---|---|
 | 1 | 3h | 27 of 36 | 9 | 1 | 0 | 37 of 1018 | 174 |
+| 2, stopped by hand | 2h | 3 of 5 | 2 | 1 | 0 | 6 of 1018 | 50 |
 
 ```
 python3 -m fault_planter CLONE --past 0 --seed 1 --budget 3h --json --record FILE --check 'python3 -m tests --first Contained Copy Refused Damage prints_without_end given_build_command every_check_runs nothing quiet where_faults_go Harmless Past. PastFlaky PastByGit Since Flaky SubTests Tap Trust names.Report Recorded Record. clean_run_that_hangs'
@@ -35,3 +36,9 @@ Not reachable in this run, and no gap:
 - `__main__.py:80` `9d68999695d2`, "and the network is closed" to "or the network is closed". The words show only with a sandbox. A check outside looks for "the network is closed except in --setup", and one word before it makes no difference to a reader.
 
 No miss uncovered a bug in the product, and none was in dead code.
+
+## The run with seed 2
+
+- 2026-12-25. It is not the second number. The seventh fault, `running.py:165` `1e1fda126ace`, "or" to "and" in the time limit of a command, made the tool wait for ever, and one check waited with it. The limit for this suite is 23 minutes and then 47 more, so this one fault would have taken most of the two hours. I stopped the run after 50 minutes and gave every start of the tool in the suite a limit of five minutes. The second number comes from seed 3, so that none of its faults was seen before.
+- `reporting.py:54` `4b86f47f92ba`, more than one command to more than two. A real gap, and its check found a bug in the product: with two commands that each have a check of the same name, the report counted a catch for both when one had it. Fixed.
+- `record.py:53` `0a7cc56bba0f`, "project and settings" to "project or settings" in a message. I believe that it is harmless. "and" and "or" are operators in Python and also words in every English message, so this kind comes back.
