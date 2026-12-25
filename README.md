@@ -16,6 +16,8 @@ It works with any check that is a command: `make test`, `go test ./...`, `pytest
 
 ## Use it
 
+`WALKTHROUGH.md` is a tour of every feature with pictures, on a throwaway project.
+
 It needs macOS, Python 3.13, git and make, and nothing is installed. From this folder:
 
 ```sh
