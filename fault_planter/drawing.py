@@ -180,8 +180,12 @@ def warn(text):
 
 
 def error(text):
-    first, *rest = map(clean, text.split('\n'))
-    stay([[(BAD + ' ', RED + BOLD), (first, '')], *([(line, '')] for line in rest)], text)
+    lines = []
+    if shows(sys.stderr):
+        first, *rest = map(clean, text.split('\n'))
+        for line in [(BAD + ' ', RED + BOLD), (first, '')], *([(line, '')] for line in rest):
+            lines += wrap(line, size(sys.stderr)[0])
+    stay(lines, text)
 
 
 def done(item, plain):

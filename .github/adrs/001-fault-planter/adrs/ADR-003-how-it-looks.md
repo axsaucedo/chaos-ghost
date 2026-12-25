@@ -34,7 +34,7 @@ phactory's, one for each state: `◐ ◓ ◑ ◒` turning five times a second fo
 
 One live line at the bottom: the turning mark, what runs now, a bar of the time used of the budget, and the count so far. It turns also while one check runs for minutes. Above it one line stays for each fault that is done: its mark, the outcome, `file:line` and the id; and for each past fix its mark, the outcome, the short commit and the subject. Clean runs and builds show only in the live line. No line is wider than the terminal, whose size is asked for each time.
 
-The live line is gone when the run ends, also after an error, Ctrl-C, SIGTERM and SIGHUP, and the cursor is shown again. An error keeps its words, with a red mark before them, and need not fit the width. The other screen of the terminal is never used, since the report must stay in the scrollback.
+The live line is gone when the run ends, also after an error, Ctrl-C, SIGTERM and SIGHUP, and the cursor is shown again. An error keeps its words, with a red mark before them, and wraps where it is too long. The other screen of the terminal is never used, since the report must stay in the scrollback.
 
 ## The report
 
