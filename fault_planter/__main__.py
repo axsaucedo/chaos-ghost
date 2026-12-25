@@ -352,6 +352,8 @@ def interrupt(*_):
 
 
 if __name__ == '__main__':
+    if sys.stdout.errors == 'strict':
+        sys.stdout.reconfigure(errors='replace')  # one letter that the locale lacks must not lose a whole run
     for number in signal.SIGINT, signal.SIGTERM, signal.SIGHUP:
         signal.signal(number, interrupt)
     try:
