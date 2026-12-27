@@ -27,10 +27,10 @@ film: ## make the films in docs/ again, from real runs
 	@python3 docs/walkthrough/film.py
 
 test: ## run the checks and count their sources of truth
-	@python3 -m tests
+	@MAKEFLAGS= python3 -m tests
 
 holdout: ## run the checks of the separate worker
-	@python3 -m unittest discover -s holdout
+	@MAKEFLAGS= python3 -m unittest discover -s holdout
 
 lint: ## fail on anything borrowed that FORBIDDEN.md rules out
 	@python3 tests/lint.py
