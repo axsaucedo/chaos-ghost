@@ -18,7 +18,7 @@ Every command runs under `sandbox-exec` with `PROFILE` in `fault_planter/running
 
 Commands get a short list of variables (`commands_env`) and what `--env` names. Nothing else is inherited. `--setup` runs once in the clean copy with the network open. After every command the process group is ended, then every process whose working directory is in the box.
 
-What stays open: services on localhost can be reached, and other files can be read, though nothing can leave.
+What stays open: services on localhost can be reached, and files outside the project can be read. No connection goes beyond localhost, but a proxy on localhost is a way out.
 
 Why: a fault can turn a harmless line into one that deletes files. Without the rule against reading the real project, an editable install tests the original and every fault looks missed.
 

@@ -347,7 +347,7 @@ python3 -m fault_planter tmp/demo/shop --record tmp/own-record.jsonl --count 3 -
 - **It reads** the whole folder and its git history. It copies all of it, ignored files too, so a project with gigabytes of build output takes long and needs the room.
 - **It writes** a copy in your temporary folder, which it removes, and one line in the file after `--record`, or in `~/.local/state/fault-planter/record.jsonl` if you leave that out. It writes nothing into the project, and compares every file before and after.
 - **To undo it,** delete that line, or the file.
-- Your checks run for real. They cannot reach the network, except in `--setup`. They can reach services on localhost, so stop a local database that you care about. They can also read other files on this Mac, though they cannot send them anywhere.
+- Your checks run for real. They cannot open a connection beyond localhost, except in `--setup`. They can reach services on localhost, so stop a local database that you care about. They can also read files outside the project, and a proxy on localhost is a way out for them.
 - If the project has no `make test`, give its command with `--check`. If it needs dependencies fetched, give `--setup`.
 - Count on at least one whole run of your checks for each fault, and four more. Checks of one minute and the default ten minutes give about four faults.
 
