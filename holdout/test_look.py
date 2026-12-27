@@ -229,7 +229,7 @@ class Drawn(Look):
 
 
 class Plain(Look):
-    source = 'recorded'  # holdout/plain has what the tool said at 78bbabf, before any of it was drawn
+    source = 'recorded'  # holdout/plain has what the tool said at 6574328, before any of it was drawn
 
     def said(self, shown, stream):
         """The text without what differs from run to run: our folder and the commits, which have today's date in them."""
