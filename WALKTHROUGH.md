@@ -22,23 +22,18 @@ Deliberately not there: a parser for each language, a service, a database, a pas
 
 ## Set up
 
-You need macOS, Python 3.13, git, make, and a C compiler for step 15. The first command below looks for Python, git and make.
-
-```sh
-make setup
-sh docs/walkthrough/demo.sh
-```
-
-The first command takes a second and prints `ready`. The second takes one more and makes two throwaway projects: `tmp/demo/shop`, a small Python shop with two past bugs, and `tmp/demo/till`, a small C program. It replaces older ones of these two and removes `tmp/demo/record.jsonl`, the record of an earlier step. It touches nothing else.
-
-The program is not installed. Python finds it because you stand in the top folder of the clone:
+You need macOS, Python 3.13, git, make, and a C compiler for step 15. Get the clone and go into it. Then `make setup` looks for Python, git and make.
 
 ```sh
 git clone https://github.com/axsaucedo/chaos-ghost
 cd chaos-ghost
+make setup
+sh docs/walkthrough/demo.sh
 ```
 
-To run it from another folder, put `PYTHONPATH=/path/to/chaos-ghost` in front of `python3`.
+`make setup` takes a second and prints `ready`. The last command takes one more and makes two throwaway projects: `tmp/demo/shop`, a small Python shop with two past bugs, and `tmp/demo/till`, a small C program. It replaces older ones of these two and removes `tmp/demo/record.jsonl`, the record of an earlier step. It touches nothing else.
+
+The program is not installed. Python finds it because you stand in the top folder of the clone. To run it from another folder, put `PYTHONPATH=/path/to/chaos-ghost` in front of `python3`.
 
 ## Feature tour
 
