@@ -366,4 +366,4 @@ python3 -m fault_planter tmp/demo/shop --record tmp/own-record.jsonl --count 3 -
 make test
 ```
 
-It runs 88 checks in five to ten minutes and prints how many have a source of truth that is not us. They are in `tests`. `make holdout` runs 44 more, written by workers who did not build the features, in about ten minutes. Read `fault_planter/__main__.py` first: `main` and `measure` are the whole run from top to bottom. The design is in `.github/adrs/001-fault-planter/adrs/ADR-001-how-a-run-works.md`. `sh docs/walkthrough/pictures.sh` takes all pictures of the tour again, in about six minutes, and makes `tmp/demo` new for each.
+It runs 89 checks in five to ten minutes and prints how many have a source of truth that is not us. They are in `tests`. `make holdout` runs 44 more, written by workers who did not build the features, in about ten minutes. Read `fault_planter/__main__.py` first: `main` and `measure` are the whole run from top to bottom. The design is in `.github/adrs/001-fault-planter/adrs/ADR-001-how-a-run-works.md`. `sh docs/walkthrough/pictures.sh` takes all pictures of the tour again, in about six minutes, and makes `tmp/demo` new for each.
