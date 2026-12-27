@@ -1,7 +1,11 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup run look test holdout lint count
+.PHONY: help setup run look pictures film test holdout lint count clean install start serve tests
 
 PROJECT ?= .
+
+install: setup
+start serve: run
+tests: test
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -16,6 +20,12 @@ run: ## plant faults: make run PROJECT=folder ARGS="--count 5"
 look: ## draw a recorded real run, to see how it looks
 	@python3 -m fault_planter.drawing
 
+pictures: ## draw the pictures of WALKTHROUGH.md again, from real runs: ONLY="03 04"
+	@sh docs/walkthrough/pictures.sh $(ONLY)
+
+film: ## make the films in docs/ again, from real runs
+	@python3 docs/walkthrough/film.py
+
 test: ## run the checks and count their sources of truth
 	@python3 -m tests
 
@@ -24,6 +34,10 @@ holdout: ## run the checks of the separate worker
 
 lint: ## fail on anything borrowed that FORBIDDEN.md rules out
 	@python3 tests/lint.py
+
+clean: ## remove what runs leave behind: the demo, compiled Python and the built examples
+	@rm -rf tmp/demo tmp/pictures examples/c/test_till examples/rust/target
+	@find . -name __pycache__ -type d -prune -exec rm -rf {} +
 
 COMMITS = git rev-list --count --no-merges --full-history HEAD --
 
