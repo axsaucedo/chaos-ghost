@@ -1,0 +1,16 @@
+chaos-ghost
+Copyright 2026 Alejandro Saucedo
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+The program is called fault_planter. It uses Python's standard library and nothing else, and no code of another fault-planting tool is in it.
+
+What comes from others:
+
+- fault_planter/look.json is the record of one real run of the tool on pflag (https://github.com/spf13/pflag, BSD 3-Clause, by Alex Ogier, The Go Authors and the pflag contributors). It holds the names of files and tests of pflag, 24 single lines of its code, as the faults were planted in them, and the short diffs of six of its past fixes. "make look" draws it.
+- The samples in .github/adrs/001-fault-planter/research/spikes/samples/ are what pytest, unittest, go test, cargo test, node --test and cram printed when they ran on small public projects. Each file names its project, version and command in its first lines. The checks in tests/test_names.py read them.
+- The patterns that name a failing check follow the output of these runners and the Test Anything Protocol, version 14 (https://testanything.org).
+- The research in .github/adrs/ names the public projects that the tool was tried on: pflag, toml, mistune, bottle, cram, go-humanize, heck, big.js, jsmn and whatwg-mimetype. None of their code is in this repository beyond the lines named above.
+- FORBIDDEN.md names other fault-planting tools, such as mutmut, cargo-mutants and Stryker, only to rule them out as dependencies.
+
+The pictures in docs/ are drawn from the program's own output. They name the fonts Menlo and Consolas and hold no font.
