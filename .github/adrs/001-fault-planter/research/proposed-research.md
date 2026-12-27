@@ -4,7 +4,7 @@
 
 What is the smallest tool that plants one small fault at a time into a copy of any project with a `make test`, and says truthfully how many faults the project's own checks catch, which check caught which, and whether today's checks would notice the project's own past bugs?
 
-The research page, the research page, gives the features, the defaults and the prior art. It is desk research plus one rough 45-line version run on cram. The spikes below test the claims that version 1 rests on. Its scripts are not in this repository, so the cram figures are to be measured again and not trusted.
+The research page that came before gives the features, the defaults and the prior art. It is desk research plus one rough 45-line version run on cram. The spikes below test the claims that version 1 rests on. The page and its scripts are not in this repository, so the cram figures are to be measured again and not trusted.
 
 ## What is not open
 
