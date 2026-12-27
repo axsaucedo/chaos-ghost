@@ -42,7 +42,7 @@ Why: the working copy never changes.
 
 ## It is drawn only on a terminal
 
-The progress goes to standard error and the report to standard output. Each is drawn only when its own stream is a terminal, `--json` is not given, `NO_COLOR` is not set and `TERM` is not `dumb`. Otherwise it is plain text without any escape. Drawing changes no word and no order.
+The progress goes to standard error and the report to standard output. Each is drawn only when its own stream is a terminal, `--json` is not given, `NO_COLOR` is not set and `TERM` is not `dumb`. Otherwise it is plain text without any escape of ours. Text from outside, such as code, commit subjects and output, can hold escapes: a terminal gets it without them in the plain form too (`say` in `fault_planter/drawing.py`), and a pipe gets it as it is. Drawing changes no word and no order.
 
 - One live line at the bottom shows what runs, a bar of the time used and the count so far. Above it one line stays for each fault that is done. The live line is gone when the run ends, also after an error or a signal, and the cursor is shown again.
 - The report starts with a box whose bars fill in 200 ms. Only then is the rest printed, so nothing that has scrolled away is drawn again. The other screen of the terminal is never used.

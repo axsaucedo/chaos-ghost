@@ -201,7 +201,10 @@ class Look(Case):
         self.assertNotIn('\x1b[3', err)
         for env in {'NO_COLOR': '1'}, {'TERM': 'dumb'}:
             seen = self.on_terminal(project, *options, env=env)
-            self.assertEqual(seen, (status, (err + out).replace('\n', '\r\n')))
+            # The project has a colour and a tab in a line of code. A pipe gets them, and a terminal must not.
+            self.assertIn('\x1b[31mred\t', out)
+            words = (err + out).replace('\x1b[31m', '').replace('\t', ' ')
+            self.assertEqual(seen, (status, words.replace('\n', '\r\n')))
         seen = self.on_terminal(project, *options, '--json')
         self.assertEqual(seen[0], status)
         self.assertNotIn('\x1b', seen[1])

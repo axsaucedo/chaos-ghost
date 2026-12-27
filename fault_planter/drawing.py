@@ -49,6 +49,13 @@ def clean(text):
     return text.encode(letters, 'replace').decode(letters)
 
 
+def say(text, stream):
+    """The plain text. A pipe gets it as it is, and a terminal gets it clean, since it would obey an escape from outside."""
+    if stream.isatty():
+        text = '\n'.join(map(clean, text.split('\n')))
+    print(text, file=stream, flush=True)
+
+
 def cells(text):
     # The selector asks for the wide picture of the letter before it.
     return sum(2 if unicodedata.east_asian_width(letter) in 'WF' else letter == '\N{VARIATION SELECTOR-16}'
@@ -161,13 +168,13 @@ def now(text, said=True):
             LIVE['now'] = text
             write(sys.stderr, live_line())
     elif said:
-        print(text, file=sys.stderr, flush=True)
+        say(text, sys.stderr)
 
 
 def stay(lines, plain):
     """Lines that stay, above the live one if there is one, or the plain text."""
     if not shows(sys.stderr):
-        print(plain, file=sys.stderr, flush=True)
+        say(plain, sys.stderr)
     elif LIVE:
         with LIVE['lock']:
             write(sys.stderr, '\r\x1b[K' + painted(lines) + live_line())
@@ -368,7 +375,7 @@ def look():
     if shows(sys.stdout):
         report(run['name'], result, run['commands'], run['change'])
     else:
-        print(reporting.as_text(result, run['commands']), run['change'], sep='\n\n')
+        say(reporting.as_text(result, run['commands']) + '\n\n' + run['change'], sys.stdout)
 
 
 if __name__ == '__main__':

@@ -347,11 +347,11 @@ def main():
             unwritten = f'the record cannot be written: {error}'
     if args.json:
         print(reporting.as_json(result), flush=True)
-        print(change, file=sys.stderr, flush=True)
+        drawing.say(change, sys.stderr)
     elif drawing.shows(sys.stdout):
         drawing.report(os.path.basename(project), result, args.check, change)
     else:
-        print(reporting.as_text(result, args.check), change, sep='\n\n', flush=True)
+        drawing.say(reporting.as_text(result, args.check) + '\n\n' + change, sys.stdout)
     # When the project changed, the report still holds, since the faults ran in the copy.
     tell(changed)
     if unwritten:
