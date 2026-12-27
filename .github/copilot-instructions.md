@@ -1,35 +1,42 @@
-# Working in fault-planter
+# Working in chaos-ghost
 
-This repository is built by an autonomous run. The owner is not at the keyboard. Nobody will answer a question, so nothing here waits for one.
+A tool that plants small known faults in a copy of a project and counts how many the project's own checks catch. The program is the Python package `fault_planter`: standard library only, macOS only.
 
-- **Keep it simple.** The simplest thing that works: no frameworks, no abstractions for a future nobody asked for. Fewer files and fewer lines win.
-- **Read first.** `RUN.md` is the brief for the run. The design record is in `.github/adrs/001-fault-planter/`: research, ADRs, plan, learnings. `DECISIONS.md` lists every choice made in the owner's place. `STATUS.md` is where the run reports.
-- **Run id.** This run is `2026-12-24-fault-planter`. Every commit body ends with the line `Run: 2026-12-24-fault-planter`. Every worker brief states it.
-- **Commit eagerly, in very small steps.** One logical change per commit, as soon as it works and its checks pass. Conventional subject (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`, `build:`) and a body that says why and how it was verified. Never batch a session's work into one commit.
-- **Branches.** Workers build in git worktrees under `.github/worktrees/<slug>` (gitignored), one branch each. The orchestrator merges into main with `git merge --no-ff` after the checks pass on the merged result, removes the worktree in the same step, and pushes main to origin.
-- **Checks come before features.** A feature arrives with checks that fail before it and pass after. A check drives the real program from outside and looks at what it does across several steps. No tests of one function in isolation unless something must be pinned, and then the reason is in a comment.
-- **Say where each expected answer comes from.** Every check names its source of truth: a real program run live, recorded real data, a published specification, or only our own rule. Prefer the first three. `make test` reports the count of each.
-- **Prove the reference first.** Before relying on a reference program, show it is right in the cases you use, and record where it is wrong.
-- **Never weaken, skip or delete a check to make it pass.** If you think one is wrong, say so in `DECISIONS.md` and leave it.
-- **Holdouts.** `holdout/` holds checks written by a separate worker from the intents, not by the worker that builds the feature. A builder never reads or edits that folder.
-- **The look.** Everything drawn on a screen follows phactory's purple neon, as ADR-003 says: phactory's two neon colours for what glows, so that its shader lights it in a ph pane, the same purple, blue and hot pink on very dark purple elsewhere, its marks for states, and things that move in 200 ms, fast then settling. It looks finished, not like a default terminal program. Output for pipes and `--json` stays plain.
-- **Holdouts come first.** The holdout checks of a phase are written before its builder starts, and the open questions of their writer go back into the design.
-- **Start with the real event.** The first checks of a feature have the real thing in them, a real run, a real terminal, a real delete, and not only generated cases.
-- **Never change directory** in a script or a command that others share. Use full paths or `git -C`.
-- **Forbidden dependencies.** `FORBIDDEN.md` lists what may not be borrowed, so the run cannot import the hard part. `make lint` fails if one appears.
-- **Count three things, not one.** Changes to the product, to its checks, and to records. `make count` prints them.
-- **Decisions.** Where you would ask the owner, take the default the research page gives, or the simplest reversible choice, and add a line to `DECISIONS.md`: the question, what you chose, why, and how to undo it. If something truly cannot go on without him, write it under "Waiting on the owner" and carry on with everything else.
-- **Learnings.** Append what surprised you, broke, or would change a decision to the current phase's file under `.github/adrs/001-fault-planter/learnings/`, one dated line each.
-- **phactory.** You run in a pane of ph, the owner's terminal multiplexer for agents. Run `ph skill` once and use ph to run long commands beside you and to start and wait for helpers where that fits. Whenever ph gets in your way, lacks something or surprises you, add a dated line to `PH-FEEDBACK.md`. That file is one of the things this run is for.
-- **Machine safety.** Temp files go in `./tmp` (gitignored). Never touch the owner's ph daemon or `~/.ph`, his tmux, terminal, shell rc, editor config, agent settings, other repositories, or any real account or live service. No sudo. Do not install system packages; a missing tool is recorded under "Waiting on the owner". Stop every process you start.
-- **Load.** Eleven runs share this laptop. At most two workers at once, which overrides the three in `RUN.md`. Every test, spike or generated-case run uses at most two parallel jobs (`make -j 2`, `cargo build -j 2`, a pool of 2) and never starts hundreds of short processes at once. Keep a reference program running and reuse it instead of starting it per case. A timeout under this load is suspect: run it again before you call it a failure.
-- **Never show secrets.** Never print or list environment variables, tokens, keychains or credential files. No `env`, `printenv`, `set` or `export -p`, and no dumping of variables by prefix. If you must know about one, test only whether it is set, and never show its value.
-- **Check a name before you start it.** Never start a program by a bare name before checking with `type NAME` that it is not the owner's alias or function for a real account or profile.
-- **Writing.** Short plain sentences, present tense, no em-dashes, straight quotes, no hard-wrapped Markdown. Code comments say why, not what.
+## Architecture
+
+- `adrs/` is the current architecture and the single source of truth. Read `adrs/README.md` first.
+- A change that alters a decision updates its file in `adrs/` in the same change, and the commit or pull request names the file and decision.
+- If `adrs/` disagrees with the code, the code wins: fix the file in the same change.
+
+## The parts
+
+- `fault_planter/` - the program. `__main__.py` is a run from top to bottom. `running.py` is the copy and the sandbox, `faults.py` the edits, `naming.py` the reading of runner output, `history.py` past fixes, `reporting.py` and `drawing.py` what is printed.
+- `tests/` - the checks. `holdout/` - checks written apart from the code. `examples/` - tiny projects that the checks plant faults in.
+- `docs/walkthrough/` - the scripts that draw the pictures of `WALKTHROUGH.md` and the films in `docs/`.
+- `.github/adrs/` - the design record of the first build. `tests/test_names.py` reads the recorded outputs in it, so do not move them.
 
 ## Commands
 
-Run everything through `make`; `make` alone lists the targets. The run adds `setup`, `build`, `run`, `test`, `lint` and `count` as it builds them.
+Run everything through `make`, which lists the targets.
+
+- `make lint` and `make test` before a commit. `make test` takes five to ten minutes, so while you work run a part: `python3 -m tests NAME`, where NAME is a part of the names of the checks.
+- `make holdout` after a change to what a user sees. It takes 10 to 15 minutes.
+- `make look` draws a recorded run. `make pictures` and `make film` after a change to what is printed.
+
+## Rules
+
+- **Keep it simple.** The simplest thing that works. Fewer files and fewer lines win.
+- **The working copy of a user never changes.** Everything of theirs runs in the copy, inside the sandbox. A change to `fault_planter/running.py` comes with a check of containment.
+- **Plain output stays plain.** A pipe, `--json` and `NO_COLOR` get no escape codes. `holdout/plain/` holds the bytes.
+- **Checks come before features.** A feature arrives with checks that fail before it and pass after. A check starts the real program from outside.
+- **Every check names its source of truth** in `source`: `real program`, `recorded`, `specification` or `own rule`. Prefer the first three.
+- **Never weaken, skip or delete a check to make it pass.**
+- **Do not read or edit `holdout/`** while you build the feature it checks.
+- **Dependencies.** `FORBIDDEN.md` lists what may not be used. `make lint` reads the list from that file.
+- **Temporary files** go in `./tmp`, which git ignores.
+- **Never show secrets.** Do not print or list environment variables, tokens or credential files.
+- **Commits.** Small, one logical change each, with a conventional subject and a body that says why and how it was verified.
+- **Writing.** Short plain sentences, straight quotes, no emojis, no hard-wrapped Markdown. Code comments say why, not what.
 
 ## Agent instruction files
 
