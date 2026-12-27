@@ -91,7 +91,7 @@ The checks start the real program from outside, on small projects that they make
 - `make holdout` has 44 more, written from the design by somebody who did not see the code.
 - On 27 December 2026, in a fresh clone on a busy Mac with Go and Rust, 85 of the 88 passed in one go, and all 44 holdout checks. Two were skipped and say why: they need clones of two public projects in `tmp/clones`, which the repository does not hold. One failed: `tests.test_budget` measures seconds, and the run was at low priority on a loaded machine. Alone, with `python3 -m tests quarter`, it passed.
 - On 24 December 2026 the tool ran on copies of five public projects (big.js, jsmn, whatwg-mimetype, bottle and mistune), and 38 of its results were repeated by hand in a fresh clone. All agreed. The same trial found three wrong numbers, which are fixed and have checks now. [The record of that trial](.github/adrs/001-fault-planter/learnings/trial-learnings.md) has the details.
-- On its own checks the tool has only run samples, because one fault there costs minutes. The last one caught 7 of 10. [docs/REPORT.md](docs/REPORT.md) says what the misses were.
+- On its own checks the tool has only run samples, because one fault there costs minutes. The last one caught 7 of 10. The four samples missed 16 faults in all: 9 were real gaps, and each has a check now, 1 was a fault that a check outside the sample catches, and 6 we take to be harmless, such as "and" to "or" in a message.
 
 ```sh
 make lint      # standard library only, and none of the tools that FORBIDDEN.md rules out

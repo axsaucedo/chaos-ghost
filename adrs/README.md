@@ -52,5 +52,5 @@ make film                                # make the films in docs/ again
 | `tests/` | the checks, and `tests/lint.py` |
 | `holdout/` | checks by somebody who did not build the feature |
 | `examples/` | one tiny project for each of Python, Go, Rust and C, which the checks plant faults in |
-| `docs/` | the films, the pictures of the walkthrough and the scripts that draw them, the report and the decisions of the first build |
+| `docs/` | the films, the pictures of the walkthrough and the scripts that draw them |
 | `.github/adrs/` | the design record of the first build: research, measurements and the recorded outputs of test runners that `tests/test_names.py` reads |
