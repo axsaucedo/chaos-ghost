@@ -3,9 +3,9 @@
 <rect width="932" height="692" rx="10" fill="#10091a"/>
 <text x="16" y="31" fill="#e8e2f2" textLength="9">{</text>
 <text x="52" y="51" fill="#e8e2f2" textLength="63">&quot;date&quot;:</text>
-<text x="124" y="51" fill="#e8e2f2" textLength="252">&quot;2026-12-25T13:10:58+00:00&quot;,</text>
+<text x="124" y="51" fill="#e8e2f2" textLength="252">&quot;2026-12-27T11:33:51+00:00&quot;,</text>
 <text x="52" y="71" fill="#e8e2f2" textLength="90">&quot;project&quot;:</text>
-<text x="151" y="71" fill="#e8e2f2" textLength="594">&quot;tmp/demo/shop&quot;,</text>
+<text x="151" y="71" fill="#e8e2f2" textLength="162">&quot;./tmp/demo/shop&quot;,</text>
 <text x="52" y="91" fill="#e8e2f2" textLength="81">&quot;commit&quot;:</text>
 <text x="142" y="91" fill="#e8e2f2" textLength="387">&quot;d4f2a6b9c429157c274e1dbc1e740f4ad5c47c61&quot;,</text>
 <text x="52" y="111" fill="#e8e2f2" textLength="99">&quot;settings&quot;:</text>

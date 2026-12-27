@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 932 292" width="932" height="292" font-family="Menlo, Consolas, monospace" font-size="14.9">
-<title>python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0 --count 4</title>
+<title>git -C tmp/demo/shop switch -q flaky; python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0 --count 4</title>
 <rect width="932" height="292" rx="10" fill="#10091a"/>
 <text x="16" y="31" fill="#fbb729" textLength="9" font-weight="bold">?</text>
 <text x="34" y="31" fill="#e8e2f2" textLength="45">flaky</text>

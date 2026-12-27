@@ -1,9 +1,10 @@
 """Runs a command in a real pseudo-terminal and writes what the terminal shows as an SVG.
 
-python3 docs/walkthrough/render.py OUT.svg [--columns N] [--lines N] [--pane] [--until TEXT] [--from TEXT] [--to TEXT] COMMAND
+python3 docs/walkthrough/render.py OUT.svg [--columns N] [--lines N] [--pane] [--until TEXT] [--from TEXT] [--to TEXT] [--hide FOLDER] COMMAND
 
 --until takes the picture at the first moment the text is on the screen, --from and --to keep only the rows between
-the first ones that have these texts, --pane says to the program that it runs in a pane of ph. Nothing else is changed."""
+the first ones that have these texts, --pane says to the program that it runs in a pane of ph, --hide writes a dot where the output names FOLDER, so that
+a picture does not depend on where the clone lies. Nothing else is changed."""
 import argparse, fcntl, html, os, pty, re, select, struct, subprocess, termios, unicodedata
 
 WIDE, HIGH, EDGE = 9, 20, 16  # one cell and the margin, in pixels
@@ -64,7 +65,7 @@ class Screen:
         return [''.join(row[x][0] if x in row else ' ' for x in range(max(row, default=-1) + 1)) for row in self.rows]
 
 
-def run(command, columns, lines, pane, until):
+def run(command, columns, lines, pane, until, hide):
     main, side = pty.openpty()
     fcntl.ioctl(side, termios.TIOCSWINSZ, struct.pack('HHHH', lines, columns, 0, 0))
     env = os.environ | {'TERM': 'xterm-256color', 'LC_ALL': 'en_US.UTF-8', 'NO_COLOR': '', 'PH_PANE': 'x' if pane else ''}
@@ -77,6 +78,7 @@ def run(command, columns, lines, pane, until):
             data += os.read(main, 4096)
             text = data.decode('utf-8', 'ignore')
             data = data[len(text.encode()):]
+            text = text.replace(hide, '.') if hide else text
             # Letter by letter would be exact and slow. A frame of the program is one piece here.
             screen.feed(text)
             if until and not taken and until in '\n'.join(screen.lines()):
@@ -127,9 +129,10 @@ parser.add_argument('--pane', action='store_true')
 parser.add_argument('--until')
 parser.add_argument('--from', dest='first')
 parser.add_argument('--to')
+parser.add_argument('--hide')
 parser.add_argument('command')
 args = parser.parse_args()
-screen = run(args.command, args.columns, args.lines, args.pane, args.until)
+screen = run(args.command, args.columns, args.lines, args.pane, args.until, args.hide)
 lines = screen.lines()
 start = next(y for y, line in enumerate(lines) if not args.first or args.first in line)
 end = next((y for y, line in enumerate(lines) if args.to and y > start and args.to in line), len(lines))

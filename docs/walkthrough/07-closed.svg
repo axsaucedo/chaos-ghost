@@ -1,5 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 932 872" width="932" height="872" font-family="Menlo, Consolas, monospace" font-size="14.9">
-<title>python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl</title>
+<title>python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl &gt; tmp/pictures/first.txt 2&gt;&amp;1
+cat &gt;&gt; tmp/demo/shop/test_shop.py &lt;&lt;&#x27;END&#x27;
+
+
+class Edge(unittest.TestCase):
+    def test_exactly_50_00_ships_for_free(self):
+        self.assertEqual(shop.shipping(5000), 0)
+END
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl</title>
 <rect width="932" height="872" rx="10" fill="#10091a"/>
 <path transform="translate(16 16)" d="M9 10Q4.5 10 4.5 20" stroke="#a870ff" stroke-width="1.6" fill="none"/>
 <path transform="translate(25 16)" d="M0 10H9" stroke="#9f73ff" stroke-width="1.6" fill="none"/>
@@ -726,7 +734,7 @@
 <text x="727" y="791" fill="#8a829e" textLength="18">as</text>
 <text x="754" y="791" fill="#8a829e" textLength="54">caught</text>
 <text x="16" y="831" fill="#e8e2f2" textLength="45">since</text>
-<text x="70" y="831" fill="#e8e2f2" textLength="234">2026-12-25T07:06:53+00:00:</text>
+<text x="70" y="831" fill="#e8e2f2" textLength="234">2026-12-27T11:28:46+00:00:</text>
 <text x="313" y="831" fill="#e8e2f2" textLength="54">caught</text>
 <text x="376" y="831" fill="#e8e2f2" textLength="18">18</text>
 <text x="403" y="831" fill="#e8e2f2" textLength="18">of</text>

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 932 472" width="932" height="472" font-family="Menlo, Consolas, monospace" font-size="14.9">
-<title>python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --since main</title>
+<title>git -C tmp/demo/shop switch -q gift-wrap; python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --since main</title>
 <rect width="932" height="472" rx="10" fill="#10091a"/>
 <path transform="translate(16 16)" d="M9 10Q4.5 10 4.5 20" stroke="#a870ff" stroke-width="1.6" fill="none"/>
 <path transform="translate(25 16)" d="M0 10H9" stroke="#9f73ff" stroke-width="1.6" fill="none"/>

@@ -72,7 +72,7 @@
 <text x="115" y="291" fill="#e8e2f2" textLength="90">shop.py:16</text>
 <text x="214" y="291" fill="#8a829e" textLength="108">3ea895c24d08</text>
 <rect x="529" y="296" width="9.4" height="20" fill="#370d4d"/>
-<rect x="529" y="296" width="4.70" height="20" fill="#9f73ff"/>
+<rect x="529" y="296" width="9.20" height="20" fill="#9f73ff"/>
 <rect x="538" y="296" width="9.4" height="20" fill="#370d4d"/>
 <rect x="547" y="296" width="9.4" height="20" fill="#370d4d"/>
 <rect x="556" y="296" width="9.4" height="20" fill="#370d4d"/>
@@ -91,12 +91,12 @@
 <rect x="673" y="296" width="9.4" height="20" fill="#370d4d"/>
 <rect x="682" y="296" width="9.4" height="20" fill="#370d4d"/>
 <rect x="691" y="296" width="9.4" height="20" fill="#370d4d"/>
-<text x="16" y="311" fill="#a870ff" textLength="9" font-weight="bold">◑</text>
+<text x="16" y="311" fill="#a870ff" textLength="9" font-weight="bold">◒</text>
 <text x="34" y="311" fill="#e8e2f2" textLength="18">13</text>
 <text x="61" y="311" fill="#e8e2f2" textLength="18">of</text>
 <text x="88" y="311" fill="#e8e2f2" textLength="18">21</text>
 <text x="115" y="311" fill="#e8e2f2" textLength="81">shop.py:6</text>
-<text x="718" y="311" fill="#8a829e" textLength="36">0:16</text>
+<text x="718" y="311" fill="#8a829e" textLength="36">0:35</text>
 <text x="763" y="311" fill="#8a829e" textLength="18">of</text>
 <text x="790" y="311" fill="#8a829e" textLength="27">10m</text>
 <text x="835" y="311" fill="#29c979" textLength="9">●</text>
