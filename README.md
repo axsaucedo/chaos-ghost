@@ -81,7 +81,7 @@ python3 -m fault_planter ~/code/shop --json                               # for 
 - A pass mark, and any judgement by a model
 - A way to tell harmless misses from real ones
 
-**Take care:** a run that you stop with Ctrl-C prints no report, so its work is lost. A check that opens a terminal of its own fails before anything is planted, because the sandbox gives out none: leave it out with `--check`. The tool copies the whole folder, ignored files too, so a project with gigabytes of build output takes long. Few people have used it yet: please [open an issue](https://github.com/axsaucedo/chaos-ghost/issues) when a number looks wrong.
+**Take care:** a run that you stop with Ctrl-C prints no report, so its work is lost. A check that opens a terminal of its own fails before anything is planted, because the sandbox gives out none: leave it out with `--check`. The tool copies the whole folder, ignored files too, so a project with gigabytes of build output takes long. After a hard kill or a power loss that copy, with a `.env` if you have one, stays in your temporary folder as `fp-*`, and no later run removes it. Few people have used it yet: please [open an issue](https://github.com/axsaucedo/chaos-ghost/issues) when a number looks wrong.
 
 ## How it is checked
 
