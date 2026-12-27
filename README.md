@@ -1,5 +1,4 @@
-<!-- banner -->
-# chaos-ghost
+<h1 align="center"><img src="docs/banner.png" alt="chaos-ghost: plants faults to see if tests notice" width="820"></h1>
 
 A tool that plants small known faults in a copy of your project, runs your own checks on each one, and counts how many they catch. Every fault they miss is listed with its file, its line and the change, so each is a precise piece of work: write the check that catches it, or delete the code.
 
