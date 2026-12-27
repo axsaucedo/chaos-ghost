@@ -1,80 +1,107 @@
-# fault-planter
+<!-- banner -->
+# chaos-ghost
 
-A tool that plants small known faults in a copy of your project, runs your own checks on each one, and counts how many they catch. Every fault they miss is listed with its file, its line and the change, so it is a precise piece of work: write the check that catches it, or delete the code.
+A tool that plants small known faults in a copy of your project, runs your own checks on each one, and counts how many they catch. Every fault they miss is listed with its file, its line and the change, so each is a precise piece of work: write the check that catches it, or delete the code.
 
-It works with any check that is a command: `make test`, `go test ./...`, `pytest`, a linter. It also undoes bugs that your project has already fixed and sees whether today's checks would notice them.
+![A film of a terminal: the tool plants eight faults in a small shop one by one, its tests catch six, and the report shows the two that they miss, each with the line before and after.](docs/film.svg)
+
+It works with any check that is a command: `make test`, `go test ./...`, `pytest`, a linter. The program inside is the Python package `fault_planter`.
 
 ## What the number means
 
-**`caught 57 of 77` shows whether your checks react when the code changes. It does not show whether they expect the right answer.** A test that is strict about a wrong result catches faults and keeps the bug.
+**`caught 6 of 8` shows whether your checks react when the code changes. It does not show whether they expect the right answer.** A test that is strict about a wrong result catches faults and keeps the bug.
 
 - Tests that copy today's output score high and lock today's bugs in. Look at the past bugs beside the number.
 - The number belongs to the sample. Every file gets equal turns, so it is not the rate of the whole project, and small differences between two runs are noise.
-- Some misses are harmless, because the change makes no difference. The tool cannot tell. In a trial on five projects about a third of the misses in product code were harmless.
-- A past bug that goes unnoticed is not proof of a hole. Undoing an old fix often brings no bug back. Read the diff.
+- Some misses are harmless, because the change makes no difference. The tool cannot tell. In a trial on five public projects about a third of the misses in product code were harmless.
 - There is no pass mark.
 
-## Use it
+## What you need
 
-`WALKTHROUGH.md` is a tour of every feature with pictures, on a throwaway project.
+macOS, Python 3.13 or later, git and make. Nothing is installed, and nothing but Python's standard library is used. It was built and tested on macOS only, because the sandbox that keeps faulty code in is the one of macOS.
 
-It needs macOS, Python 3.13, git and make, and nothing is installed. From this folder:
+## Try it
 
 ```sh
-python3 -m fault_planter ~/code/shop                                      # make test, 10 minutes
+git clone https://github.com/axsaucedo/chaos-ghost
+cd chaos-ghost
+make setup                    # looks for Python, git and make, and prints: ready
+make look                     # draws a recorded run on a public Go library, in five seconds
+sh docs/walkthrough/demo.sh   # makes a throwaway shop with five tests in tmp/demo
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl
+```
+
+The last command is the film above without a limit of eight: it takes about 40 seconds and ends with `caught 16 of 21`. Its exit status is 1, because faults were missed.
+
+The shop has also fixed two bugs in its history, one of them without a test. The tool undoes each fix in the copy and looks whether today's tests notice:
+
+```sh
+python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --count 0 --past 5
+```
+
+![A film of a terminal: one of two past bugs is not noticed and shown with its diff, a test for it is added, and the second run notices both.](docs/film-past.svg)
+
+[WALKTHROUGH.md](WALKTHROUGH.md) shows every feature in 17 steps on the same shop, with pictures of the real output.
+
+## On your own project
+
+Start with a small repository whose checks take seconds. The program is not installed, so tell Python where the clone is:
+
+```sh
+export PYTHONPATH=/path/to/chaos-ghost
+python3 -m fault_planter ~/code/shop --count 5                            # make test, five faults
 python3 -m fault_planter ~/code/shop --check 'go test ./...' --budget 1h  # another command, more time
 python3 -m fault_planter ~/code/shop --since main                         # only what this branch changed
 python3 -m fault_planter ~/code/shop --count 0 --past 20                  # only past bugs
 python3 -m fault_planter ~/code/shop --json                               # for a program or an agent
 ```
 
-Faults are planted in Python, Go, Rust, JavaScript, TypeScript and C. Files in other languages are counted in a note. Failing checks are named for pytest, unittest, go test, cargo test, node, TAP and cram. For any other runner the result is per command.
+`--help` lists all options. The exit status is 0 when every planted fault was caught, 1 when one was missed or ran too long, and 2 when the run could not be made or trusted.
 
-On a terminal the progress and the report are drawn in colour, and `make look` shows how with a recorded run. In a pipe, with `--json` and with `NO_COLOR=1` there is only plain text.
+**How long it takes.** One run of your checks, times the faults, and more: the checks run three times before the first fault and once after the last, a miss costs one whole run, and a catch is often run a second time. So with checks that take a minute, the default budget of 10 minutes plants about four faults. Give `--check` a quick part of your checks, or plant only what a branch changed.
 
-Useful options:
+**What it does to your machine.** Your working copy is never written to. The tool compares every file before and after, and says so if something changed. Faulty code runs in a copy, in a sandbox: it can write only there, reach only localhost, and not signal your other programs. It gets a short list of environment variables and none of your tokens, unless you pass one with `--env`. Two things stay open: faulty code can reach services on localhost, so stop a local database that you care about, and it can read other files, though it cannot send them anywhere. Each run adds a line to `~/.local/state/fault-planter/record.jsonl`, which holds the commands, so do not write a secret into one.
 
-- `--check CMD` may be given more than once, and the report says what each command caught.
-- `--build CMD` builds the product **and its tests**. It tells a fault that does not build from one that is caught. Every language but JavaScript and TypeScript has a usual one.
-- `--setup CMD` runs once before everything, with the network open, to fetch dependencies.
-- `--env GOFLAGS=-v` or `--env PYTEST_ADDOPTS=-v` makes the runner name the checks that pass, so that the report can list those that never catch a fault.
-- `--seed N` draws another sample. The same seed draws the same one.
+## What works
 
-`--help` lists them all. The exit status is 0 when every planted fault was caught, 1 when one was missed or ran too long, and 2 when the run could not be made or trusted.
+- Faults in Python, Go, Rust, JavaScript, TypeScript and C: swapped operators, true and false, numbers, removed statements
+- Any check command, and more than one: the report says what each command caught
+- The check that caught each fault, by name, for pytest, unittest, go test, cargo test, node, TAP and cram
+- Past bugs: fixes from the git history are undone, and the report says which of them today's checks notice
+- Only the lines that a branch changed, with `--since`
+- A time budget, and a seed that repeats a sample
+- Flaky checks are found first and never get the credit for a catch
+- A fault can be marked as harmless, with a reason, in a file that you commit
+- A dated record, which says what changed since the last run with the same settings
+- Colour and a live line on a terminal, plain text in a pipe, JSON with `--json`
 
-## How long it takes
+## What is missing on purpose
 
-One run of your checks, times the faults, and more. The checks run three times before the first fault and once after the last. A fault that is missed costs one whole run. A fault that is caught is run a second time, until the check that caught it has three confirmed catches. So with checks that take a minute, the default budget of 10 minutes plants about four faults.
+- Linux and Windows. Without the sandbox a fault could delete real files, and `--no-sandbox` is there for those who accept that
+- A parser for each language. Faults are edits to single lines of text, and a build command tells which of them are valid. Files in other languages are counted and left alone
+- A pass mark, and any judgement by a model
+- A way to tell harmless misses from real ones
 
-This tool's own checks take about five minutes on a busy laptop, because each of them starts a program that runs other checks. One fault costs about as much, and all of its thousand places would take days. The run ends at the budget and reports a fair sample, so give it less to run:
+**Take care:** a run that you stop with Ctrl-C prints no report, so its work is lost. A check that opens a terminal of its own fails before anything is planted, because the sandbox gives out none: leave it out with `--check`. The tool copies the whole folder, ignored files too, so a project with gigabytes of build output takes long. Few people have used it yet: please [open an issue](https://github.com/axsaucedo/chaos-ghost/issues) when a number looks wrong.
 
-- Give `--check` a quick part of the checks, and let it stop at the first failure, as `pytest -x` does.
-- Plant only what a branch changed, with `--since main`.
-- Give each thing that can hang a time limit of its own in your checks. A fault that hangs is ended after five times a clean run, and tried once more with twice that, so it can cost fifteen clean runs.
-- Raise `--budget` for a run at night.
+## How it is checked
 
-## Mark a fault as harmless
+The checks start the real program from outside, on small projects that they make, and each says where its expected answer comes from.
 
-Put its id and a reason in `.fault-planter/harmless.txt` in your project and commit it:
+- `make test` has 88 checks. 54 get their answer from something that is not us: 47 from a real program run live, such as git, the shell, a test runner or the sandbox, 6 from recorded output and 1 from a specification. The other 34 rest on our own rule.
+- `make holdout` has 44 more, written from the design by somebody who did not see the code.
+- On 27 December 2026, on a busy Mac with Go and Rust, 86 of the 88 passed and all 44 holdout checks. The other two were skipped and say why: they need clones of two public projects in `tmp/clones`, which the repository does not hold. `tests.test_budget` measures seconds, so on a machine under heavy load, or at low priority, one of its checks can fail: run it again alone with `python3 -m tests quarter`.
+- On 24 December 2026 the tool ran on copies of five public projects (big.js, jsmn, whatwg-mimetype, bottle and mistune), and 38 of its results were repeated by hand in a fresh clone. All agreed. The same trial found three wrong numbers, which are fixed and have checks now. [The record of that trial](.github/adrs/001-fault-planter/learnings/trial-learnings.md) has the details.
+- On its own checks the tool has only run samples, because one fault there costs minutes. The last one caught 7 of 10. [docs/REPORT.md](docs/REPORT.md) says what the misses were.
 
+```sh
+make lint      # standard library only, and none of the tools that FORBIDDEN.md rules out
+make test      # five to ten minutes. Needs a C compiler, and skips some checks without Go or Rust
+make holdout   # 10 to 15 minutes
 ```
-2f448d9178b5 at exactly ten both branches give the same text
-```
 
-The fault then leaves the rate, and the report shows how many there are. A mark that is not committed has no effect. With `--since` only marks from before the branch count, so whoever writes the change cannot excuse its misses.
+[adrs/](adrs/README.md) says how it is built.
 
-## What it does to your machine
+## License
 
-Your working copy is never written to. The tool compares every file before and after, and says so if something changed. Faulty code runs in a copy, in a macOS sandbox: it can write only there, reach only localhost, and not signal your other programs. It gets a short list of environment variables and none of your tokens, unless you pass one with `--env`.
-
-Two things stay open. Faulty code can reach services on localhost, so stop a local database that you care about. And it can read other files, though it cannot send them anywhere. `--no-sandbox` takes all of this away.
-
-The sandbox gives out no terminal, so a check that opens one of its own, with Python's `pty` for example, fails on the clean project. Leave it out with `--check`.
-
-Each run adds a line to `~/.local/state/fault-planter/record.jsonl` and tells you what changed since the last run with the same settings. The line holds the commands, so do not write a secret into one.
-
-## Work on it
-
-`make` lists the targets. `make test` runs our checks and says how many get their answer from a real program, from recorded data, from a specification, or only from our own rule. `make holdout` runs checks written by somebody who did not see the code; read `holdout/README.md` before you open that folder.
-
-An autonomous run built this repository. `RUN.md` is its brief, `STATUS.md` and `REPORT.md` say how it went, `DECISIONS.md` lists what was decided without the owner, and the design is in `.github/adrs/001-fault-planter/`.
+[Apache-2.0](LICENSE). [NOTICE](NOTICE) says what comes from others.
