@@ -4,7 +4,7 @@ A tool that plants small known faults in a copy of your project, runs your own c
 
 ![A film of a terminal: the tool plants eight faults in a small shop one by one, its tests catch six, and the report shows the two that they miss, each with the line before and after.](docs/film.svg)
 
-It works with any check that is a command: `make test`, `go test ./...`, `pytest`, a linter. The program inside is the Python package `fault_planter`.
+It works with any check that is a command: `make test`, `go test ./...`, `pytest`, a linter. The project is called chaos-ghost, the Python package in it `fault_planter`, and its messages and the folder of its record say `fault-planter`: all three are the same tool.
 
 ## What the number means
 
