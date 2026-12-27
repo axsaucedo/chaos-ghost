@@ -1,11 +1,14 @@
 #!/bin/sh
 # Makes the throwaway projects of the walkthrough: sh docs/walkthrough/demo.sh [FOLDER]
-# Everything goes into FOLDER, tmp/demo of this checkout if none is given, and an older one there is replaced.
+# It makes FOLDER/shop and FOLDER/till, in tmp/demo of this checkout if no folder is given. Older ones of these two are
+# replaced, and nothing else in FOLDER is touched.
 set -eu
 root=$(realpath "$(dirname "$0")/../..")
 demo=${1:-$root/tmp/demo}
 shop=$demo/shop
-rm -rf "$demo"
+rm -rf "$shop" "$demo/till"
+# Each step of the walkthrough starts a new record in our own folder. In a folder that was given it may be a user's.
+[ $# -gt 0 ] || rm -f "$demo/record.jsonl"
 mkdir -p "$shop"
 
 start() { # a repository that uses none of your settings or hooks

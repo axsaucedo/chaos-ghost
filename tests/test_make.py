@@ -57,3 +57,18 @@ class Inside(Case):
             done = subprocess.run(start + words, cwd=self.dir, capture_output=True, text=True)
             self.assertIn('3 checks: ' + counts, done.stdout, done.stderr)
             self.assertEqual(done.returncode, 0)
+
+
+class Demo(Case):
+    source = 'own rule'
+
+    def test_the_demo_replaces_only_what_it_makes(self):
+        for file in 'mine.txt', 'record.jsonl', 'shop/old.txt', 'till/old.txt':
+            os.makedirs(os.path.dirname(f'{self.dir}/given/{file}'), exist_ok=True)
+            with open(f'{self.dir}/given/{file}', 'w') as f:
+                f.write('kept\n')
+        subprocess.run(['sh', ROOT + '/docs/walkthrough/demo.sh', self.dir + '/given'], check=True, capture_output=True)
+        self.assertEqual(sorted(os.listdir(self.dir + '/given')), ['mine.txt', 'record.jsonl', 'shop', 'till'])
+        for name in 'shop', 'till':
+            self.assertFalse(os.path.exists(f'{self.dir}/given/{name}/old.txt'))
+            self.assertTrue(os.path.exists(f'{self.dir}/given/{name}/.git'))

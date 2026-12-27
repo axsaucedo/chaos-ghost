@@ -29,7 +29,7 @@ make setup
 sh docs/walkthrough/demo.sh
 ```
 
-The first command takes a second and prints `ready`. The second takes one more and makes two throwaway projects: `tmp/demo/shop`, a small Python shop with two past bugs, and `tmp/demo/till`, a small C program. It replaces older ones there, so keep nothing of yours in that folder.
+The first command takes a second and prints `ready`. The second takes one more and makes two throwaway projects: `tmp/demo/shop`, a small Python shop with two past bugs, and `tmp/demo/till`, a small C program. It replaces older ones of these two and removes `tmp/demo/record.jsonl`, the record of an earlier step. It touches nothing else.
 
 The program is not installed. Python finds it because you stand in the top folder of the clone:
 
