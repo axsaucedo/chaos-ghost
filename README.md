@@ -51,7 +51,7 @@ export PYTHONPATH=/path/to/chaos-ghost
 python3 -m fault_planter ~/code/shop --count 5                            # make test, five faults
 python3 -m fault_planter ~/code/shop --check 'go test ./...' --budget 1h  # another command, more time
 python3 -m fault_planter ~/code/shop --since main                         # only what this branch changed
-python3 -m fault_planter ~/code/shop --count 0 --past 20                  # only past bugs
+python3 -m fault_planter ~/code/shop --count 0 --past 20                  # only past bugs: commits that say fix or bug, or close an issue
 python3 -m fault_planter ~/code/shop --json                               # for a program or an agent
 ```
 
