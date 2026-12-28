@@ -58,7 +58,7 @@ make look
 
 ### 2. Count what the checks catch
 
-This is the whole idea. The tool copies the shop, runs its `make test` three times, then plants 21 small faults one after the other and runs the checks on each. It takes about 40 seconds.
+This is the whole idea. The tool copies the shop, runs its `make test` three times, then plants 21 small faults one after the other and runs the checks on each. It takes about half a minute.
 
 ```sh
 sh docs/walkthrough/demo.sh

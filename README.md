@@ -32,11 +32,13 @@ python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl
 
 The last command is the film above without a limit of eight: it takes about half a minute. Its report begins with `caught 16 of 21` and then shows each fault that was missed. Its exit status is 1, because faults were missed.
 
-The shop has also fixed two bugs in its history, one of them without a test. The run above has already looked at them, and with `--count 0` the tool does only that. It undoes each fix in the copy and looks whether today's tests notice. `1 of 1 with a test, 0 of 1 without` in the report means: the fix that came with a test of its own is noticed, and the one that came without a test is not:
+The shop has also fixed two bugs in its history, one of them without a test. The run above has already looked at them, and with `--count 0` the tool does only that. It undoes each fix in the copy and looks whether today's tests notice:
 
 ```sh
 python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --count 0 --past 5
 ```
+
+The report says `1 of 1 with a test, 0 of 1 without`: undoing the fix that came with a test is noticed, and undoing the other is not.
 
 ![A film of a terminal: one of two past bugs is not noticed and shown with its diff, a test for it is added, and the second run notices both.](docs/film-past.svg)
 
@@ -51,11 +53,11 @@ export PYTHONPATH=/path/to/chaos-ghost
 python3 -m fault_planter ~/code/shop --count 5                            # make test, five faults
 python3 -m fault_planter ~/code/shop --check 'go test ./...' --budget 1h  # another command, more time
 python3 -m fault_planter ~/code/shop --since main                         # only what this branch changed
-python3 -m fault_planter ~/code/shop --count 0 --past 20                  # only past bugs: commits that say fix or bug, or close an issue
+python3 -m fault_planter ~/code/shop --count 0 --past 20                  # only past bugs
 python3 -m fault_planter ~/code/shop --json                               # for a program or an agent
 ```
 
-`--help` lists all options. The exit status is 0 when every planted fault was caught, 1 when one was missed or ran too long, and 2 when the run could not be made or trusted. Past bugs do not change it: with `--count 0` it is 0 also when one is not noticed, so a script reads them from `--json`.
+A past bug is a commit that says fix or bug or closes an issue, but not one of docs, tests, refactors or typos. `--help` lists all options. The exit status is 0 when every planted fault was caught, 1 when one was missed or ran too long, and 2 when the run could not be made or trusted. Past bugs do not change it: with `--count 0` it is 0 also when one is not noticed, so a script reads them from `--json`.
 
 **How long it takes.** One run of your checks, times the faults, and more: the checks run three times before the first fault and once after the last, a miss costs one whole run, and a catch is often run a second time. So with checks that take a minute, the default budget of 10 minutes plants about four faults. Give `--check` a quick part of your checks, or plant only what a branch changed.
 
