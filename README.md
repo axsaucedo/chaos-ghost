@@ -30,9 +30,9 @@ sh docs/walkthrough/demo.sh   # makes a throwaway shop with five tests in tmp/de
 python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl
 ```
 
-The last command is the film above without a limit of eight: it takes about 40 seconds and ends with `caught 16 of 21`. Its exit status is 1, because faults were missed.
+The last command is the film above without a limit of eight: it takes about half a minute. Its report begins with `caught 16 of 21` and then shows each fault that was missed. Its exit status is 1, because faults were missed.
 
-The shop has also fixed two bugs in its history, one of them without a test. The tool undoes each fix in the copy and looks whether today's tests notice:
+The shop has also fixed two bugs in its history, one of them without a test. The run above has already looked at them, and with `--count 0` the tool does only that. It undoes each fix in the copy and looks whether today's tests notice. `1 of 1 with a test, 0 of 1 without` in the report means: the fix that came with a test of its own is noticed, and the one that came without a test is not:
 
 ```sh
 python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --count 0 --past 5
@@ -55,7 +55,7 @@ python3 -m fault_planter ~/code/shop --count 0 --past 20                  # only
 python3 -m fault_planter ~/code/shop --json                               # for a program or an agent
 ```
 
-`--help` lists all options. The exit status is 0 when every planted fault was caught, 1 when one was missed or ran too long, and 2 when the run could not be made or trusted.
+`--help` lists all options. The exit status is 0 when every planted fault was caught, 1 when one was missed or ran too long, and 2 when the run could not be made or trusted. Past bugs do not change it: with `--count 0` it is 0 also when one is not noticed, so a script reads them from `--json`.
 
 **How long it takes.** One run of your checks, times the faults, and more: the checks run three times before the first fault and once after the last, a miss costs one whole run, and a catch is often run a second time. So with checks that take a minute, the default budget of 10 minutes plants about four faults. Give `--check` a quick part of your checks, or plant only what a branch changed.
 
@@ -70,7 +70,7 @@ python3 -m fault_planter ~/code/shop --json                               # for 
 - Only the lines that a branch changed, with `--since`
 - A time budget, and a seed that repeats a sample
 - Flaky checks are found first and never get the credit for a catch
-- A fault can be marked as harmless, with a reason, in a file that you commit
+- A fault can be marked as harmless, with a reason, in `.fault-planter/harmless.txt`, a file that you commit ([step 9](WALKTHROUGH.md#9-mark-a-fault-as-harmless))
 - A dated record, which says what changed since the last run with the same settings
 - Colour and a live line on a terminal, plain text in a pipe, JSON with `--json`
 
