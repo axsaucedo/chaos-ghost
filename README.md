@@ -57,7 +57,7 @@ python3 -m fault_planter ~/code/shop --count 0 --past 20                  # only
 python3 -m fault_planter ~/code/shop --json                               # for a program or an agent
 ```
 
-A past bug is a commit that says fix or bug or closes an issue, but not one of docs, tests, refactors or typos. `--help` lists all options. The exit status is 0 when every planted fault was caught, 1 when one was missed or ran too long, and 2 when the run could not be made or trusted. Past bugs do not change it: with `--count 0` it is 0 also when one is not noticed, so a script reads them from `--json`.
+A past bug is a commit that says fix or bug or closes an issue, but not a revert or one of docs, tests, refactors, typos, style, build, CI or chores. `--help` lists all options. The exit status is 0 when every planted fault was caught, 1 when one was missed or ran too long, and 2 when the run could not be made or trusted. Past bugs do not change it: with `--count 0` it is 0 also when one is not noticed, so a script reads them from `--json`.
 
 **How long it takes.** One run of your checks, times the faults, and more: the checks run three times before the first fault and once after the last, a miss costs one whole run, and a catch is often run a second time. So with checks that take a minute, the default budget of 10 minutes plants about four faults. Give `--check` a quick part of your checks, or plant only what a branch changed.
 
