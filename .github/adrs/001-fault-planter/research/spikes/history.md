@@ -90,7 +90,7 @@ A conflict exits 1, leaves conflict markers in the file and shows as `UU` in `gi
 - **Flaky checks look like catches.** mistune has timing tests that fail under load. Under unittest the clean project passed twice, and with pytest it failed twice, with different tests each time. Two fixes that change no behaviour (c9f1a54e8d, f86ad483af) were "caught" only by these. They count as missed above. Two clean runs are not enough to find such tests.
 - **The runner decides what is seen.** mistune 18af19b4a3 was missed with unittest, which ignores pytest functions without a word. With pytest 31 tests fail.
 - **A missing module in JavaScript is a caught fault, not a build failure.** node-semver 69b305d8a2 removes a file that a test loads.
-- pytest is not on the package index here. The pyenv Python 3.13.6 already has it. sqlparse and tabulate were surveyed only, before we found that. cJSON also surveyed only.
+- pytest came with the Python 3.13.6 that was used. sqlparse, tabulate and cJSON were surveyed only.
 
 ## What it means for version 1
 
