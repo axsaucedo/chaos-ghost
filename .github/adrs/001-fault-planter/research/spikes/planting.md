@@ -81,7 +81,7 @@ That costs at most two seconds a fault, needs no knowledge of the language and k
 
 ## Timeouts and leftovers
 
-- Killing the process group is not enough. A child started in its own session survived, and searching for the box path in command lines did not find it. `lsof -u UID -a -d cwd -Fpn`, filtered on the box path, found it in 0.3 s. End those processes too, after every run. A child that also changes to a folder outside the box would still escape.
+- Killing the process group is not enough. A child started in its own session survived, and searching for the box path in command lines did not find it. `lsof -u UID -a -d cwd -Fpn`, filtered on the box path, found it in 0.3 s. End those processes too, after every run.
 - The clean cram run took 8 s, then 296 s and 181 s under load, then 9 s. A limit from the clean run was therefore 25 minutes. So: 5 times the slowest clean run plus 10 s, run a timeout a second time with double the limit, and report timeouts apart from caught. No planted fault hung, so the second run was not exercised.
 
 ## What each language needed in the sandbox

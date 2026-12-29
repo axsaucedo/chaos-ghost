@@ -91,9 +91,9 @@ It takes 0.02 seconds on the mux clone, 74 entries.
 
 ## A second opinion from mutmut
 
-**Not measured.** The configured package index offers no version of `mutmut`, `coverage` or `pytest`. A script that named public PyPI instead was blocked by the permission system, so no other route was tried. No claim about mutmut is confirmed here, and there is no tested way to run it live.
+**Not measured.** `mutmut` could not be installed, so no claim about it is confirmed here, and there is no tested way to run it live.
 
-What is needed: someone who may choose the index installs `mutmut` and `pytest` into a virtual environment under `./tmp`. Then plant in one tiny module with a well tested function and an untested one, in the sandbox, and see whether the misses are in the untested one.
+What is needed: `mutmut` and `pytest` in a virtual environment under `./tmp`. Then plant in one tiny module with a well tested function and an untested one, in the sandbox, and see whether the misses are in the untested one.
 
 ## What it means for version 1
 

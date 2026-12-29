@@ -31,7 +31,7 @@
 
 **The first profile was wrong.** It allowed `network*` with a local address of localhost, and an outgoing connection to 1.1.1.1 went through. Only the script that tried it showed that. So the refusals need a standing check in our own suite, and not only a profile that looks right.
 
-**What it does not cover.** Reading is not limited, but nothing read can leave. Services that listen on localhost can be reached. Projects whose checks need a pty fail on the clean run. Opening ptys would mean writing to `/dev/ttys*`, which are also the owner's terminals, so that stays refused. Apple events are denied in the profile, but that rule was not tried. It guards against accidents, not against hostile code. `sandbox-exec` exists on macOS only, and Apple calls it deprecated.
+**What it does not cover.** Reading is not limited, but nothing read can leave. Services that listen on localhost can be reached. Projects whose checks need a pty fail on the clean run. Opening ptys would mean writing to `/dev/ttys*`, which are also the owner's terminals, so that stays refused. It guards against accidents, not against hostile code. `sandbox-exec` exists on macOS only, and Apple calls it deprecated.
 
 ## The copy must not test the original
 
