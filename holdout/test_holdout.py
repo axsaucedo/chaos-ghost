@@ -129,6 +129,8 @@ def end_own(test, mark):
                     os.kill(pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
+        if not gone(mark):
+            test.fail(left(mark))
     thread.start()
     test.addCleanup(end)
 
