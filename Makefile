@@ -36,32 +36,36 @@ test: ## run the checks and count their sources of truth
 holdout: ## run the checks of the separate worker
 	@$(CHECK) -m unittest discover -s holdout
 
-# test-all is every check of tests/ and holdout/. The two run side by side, or with JOBS below 3 one after the other, since make test takes
-# two checks at a time by itself. Those that measure seconds come last and alone. What a part printed is in tmp/all/PART.log.
+# test-all is every check of tests/ and holdout/. The holdouts run in two halves beside make test, which takes two checks at a time by itself.
+# With JOBS below 4 it is one after the other. Those that measure seconds come last and alone. What a part printed is in tmp/all/PART.log.
 # A check that is skipped makes it red, and it says what is missing: Go, Rust, or the clones of pflag and toml in tmp/clones.
 # Not in it: make look, make pictures and make film, which draw and judge nothing. tests/test_look.py checks make look.
 JOBS ?= 4
 TIMED := tests.test_budget.
 TIMED_HOLDOUT := test_intent_07_budget_ends_the_run test_look_bars_fill_once_and_settle
-PARTS := tests holdout tests-timed holdout-timed
+PARTS := tests holdout-1 holdout-0 tests-timed holdout-timed
+BESIDE := $(if $(filter 1 2 3,$(JOBS)),;,&)
 NAMES = $(shell sed -n 's/^    def \(test_[a-z0-9_]*\).*/\1/p' $(1))
 FILES = $(filter-out $(TIMED),$(patsubst tests/%.py,tests.%.,$(wildcard tests/test_*.py)))
-QUICK_HOLDOUT = $(filter-out $(TIMED_HOLDOUT),$(call NAMES,holdout/test_*.py))
-PART = { echo none > tmp/all/$(1).code; $(CHECK) -m $(2) > tmp/all/$(1).log 2>&1; code=$$?; echo $$code > tmp/all/$(1).code; echo "$(1): exit code $$code"; }
+HALF = $(shell printf '%s\n' $(filter-out $(TIMED_HOLDOUT),$(call NAMES,holdout/test_*.py)) | awk 'NR % 2 == $(1)')
+HOLDOUT = unittest discover -s holdout $(addprefix -k ,$(1))
+PART = { echo none > tmp/all/$(1).code; begun=$$(date +%s); $(CHECK) -m $(2) > tmp/all/$(1).log 2>&1; code=$$?; \
+	  echo $$code > tmp/all/$(1).code; echo "$(1): exit code $$code, $$(($$(date +%s) - begun)) s"; }
 
 test-all: ## every check there is, those of the holdout too, and how many passed: before a merge
 	@for tool in git cc go cargo sandbox-exec; do command -v $$tool > /dev/null || { echo "make test-all needs $$tool, which is not on this machine"; exit 1; }; done
 	@mkdir -p tmp/all
-	@$(call PART,tests,tests $(FILES)) $(if $(filter 1 2,$(JOBS)),;,&) \
-	  $(call PART,holdout,unittest discover -s holdout $(addprefix -k ,$(QUICK_HOLDOUT))); wait; \
+	@$(call PART,tests,tests $(FILES)) $(BESIDE) \
+	  $(call PART,holdout-1,$(call HOLDOUT,$(call HALF,1))) $(BESIDE) \
+	  $(call PART,holdout-0,$(call HOLDOUT,$(call HALF,0))); wait; \
 	  $(call PART,tests-timed,tests $(TIMED)); \
-	  $(call PART,holdout-timed,unittest discover -s holdout $(addprefix -k ,$(TIMED_HOLDOUT)))
+	  $(call PART,holdout-timed,$(call HOLDOUT,$(TIMED_HOLDOUT)))
 	@grep -hE -A6 '^(not ok |ok .*# SKIP|FAIL: |ERROR: )' $(PARTS:%=tmp/all/%.log) || true
 	@cat $(PARTS:%=tmp/all/%.log) | awk -v all=$(words $(call NAMES,tests/test_*.py holdout/test_*.py)) -v codes="$$(cat $(PARTS:%=tmp/all/%.code) | tr '\n' ' ')" ' \
 	  /^[0-9]+ checks: / { ok += $$3; red += $$5 } \
 	  /^Ran [0-9]+ tests? in / { ok += $$2 } \
 	  /^(OK|FAILED) \(/ { gsub(/[(),=]/, " "); for (i = 2; i < NF; i += 2) { ok -= $$(i + 1); if ($$i != "skipped") red += $$(i + 1) } } \
-	  END { none = all - ok - red; printf "test-all: %d of %d checks passed, %d failed, %d did not run\n", ok, all, red, none; exit codes != "0 0 0 0 " || none != 0 || !all }'
+	  END { none = all - ok - red; printf "test-all: %d of %d checks passed, %d failed, %d did not run\n", ok, all, red, none; exit codes != "0 0 0 0 0 " || none != 0 || !all }'
 
 lint: ## fail on anything borrowed that FORBIDDEN.md rules out
 	@$(PY) tests/lint.py
