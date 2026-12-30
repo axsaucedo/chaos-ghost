@@ -16,7 +16,7 @@ Why: the number belongs to the sample, and two runs can only be compared when th
 
 - 0: every valid planted fault was caught.
 - 1: at least one was missed or timed out.
-- 2: a usage error, no valid fault, or a run that cannot be made or trusted. The reason is on standard error.
+- 2: a usage error, no valid fault, or a run that cannot be made or trusted. The reason is on standard error. Also a run that was interrupted: once a planted fault was tried, the report of those tried so far is printed with the note `interrupted after N of M places`, and one that the clean run after the last fault is missing.
 
 Past bugs that go unnoticed do not change it.
 
@@ -26,7 +26,7 @@ Flaky and always failing checks, then `caught 57 of 77`, the other counts, the p
 
 ## The JSON holds everything
 
-`--json` writes JSON on standard output and all else on standard error. Its fields are `summary`, `faults`, `past`, `checks` and `notes`, as `FIELDS` and `as_json` in `fault_planter/reporting.py` have them. `exit` in the summary equals the exit status. The text report shortens long lines and diffs, and the JSON does not.
+`--json` writes JSON on standard output and all else on standard error. Its fields are `summary`, `faults`, `past`, `checks` and `notes`, and `interrupted` when the run was, as `FIELDS` and `as_json` in `fault_planter/reporting.py` have them. `exit` in the summary equals the exit status. The text report shortens long lines and diffs, and the JSON does not.
 
 ## A harmless fault needs a committed reason
 
