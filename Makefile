@@ -69,6 +69,7 @@ test-all: ## every check there is, those of the holdout too, and how many passed
 
 lint: ## fail on anything borrowed that FORBIDDEN.md rules out
 	@$(PY) tests/lint.py
+	@ruff check --quiet --isolated --no-cache --select F,E9 fault_planter tests
 
 clean: ## remove what runs leave behind: the demo, compiled Python and the built examples
 	@rm -rf tmp/demo tmp/pictures examples/c/test_till examples/rust/target
