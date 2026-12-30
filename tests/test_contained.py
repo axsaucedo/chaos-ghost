@@ -1,10 +1,12 @@
 """Intent 2: the working copy never changes, and nothing leaves the copy."""
-import os, signal, subprocess, time
+import json, os, re, signal, subprocess, time
 
 from tests.common import Case, outside_only
 
 CLEAN = 'fault-planter: no valid fault'  # every clean run passed, and with --count 0 nothing else can go wrong
 ONE_FAULT = {'step.py': 'STEP = 1\n'}
+# Several places, so that a run is still going when the signal comes after its first place.
+MANY = {'step.py': 'STEP = 1\nTOTAL = STEP + 2\nRATIO = TOTAL / 3\nprint(STEP, TOTAL, RATIO)\n'}
 HOSTILE = '''
 import errno, os, socket
 project, victim = os.environ['PROJECT'], os.environ['VICTIM']
@@ -110,6 +112,56 @@ class Contained(Case):
             self.assertEqual(os.listdir(self.boxes), [])
             self.assertEqual(subprocess.run(find, capture_output=True, text=True).stdout, '')
 
+
+    def interrupted(self, number, *options):
+        """The tool, sent a signal once its first place is done. Gives its status, its output and the record path."""
+        record = f'{self.dir}/record{number}'
+        process = self.start(self.project(MANY, f'project{number}'), '--check', 'sleep 0.2; grep -q STEP step.py', '--past', '0',
+                             '--record', record, *options)  # slow enough that places are left when the signal comes
+        # Without a terminal the progress is plain, and a line starts with the number of the place once it is done.
+        line = process.stderr.readline()
+        while line and not re.match(r'1 of \d+ ', line):
+            line = process.stderr.readline()
+        self.assertTrue(line, 'the run ended before its first place was done')
+        process.send_signal(number)
+        out, err = process.communicate()
+        self.assertEqual(process.returncode, 2)
+        self.assertNotIn('clean run after the last fault', err)  # the run stops at once
+        self.assertFalse(os.path.exists(record))
+        self.assertEqual(os.listdir(self.boxes), [])
+        return out, err
+
+    def test_an_interrupted_run_reports_the_places_it_tried(self):
+        out, err = self.interrupted(signal.SIGINT)
+        found = re.search(r'interrupted after (\d+) of (\d+) places', out)
+        self.assertIsNotNone(found, out)
+        done, places = map(int, found.groups())
+        self.assertTrue(1 <= done < places, out)
+        self.assertIn(f'planted {done} of {places} places', out)
+        self.assertIn('the clean run after the last fault is missing', out)
+        self.assertIn('nothing is written to the record', out)  # the last line of the report, with the text
+
+    def test_an_interrupted_run_reports_its_places_as_json(self):
+        for number in signal.SIGTERM, signal.SIGHUP:
+            out, err = self.interrupted(number, '--json')
+            result = json.loads(out)
+            done, places = len(result['faults']), result['summary']['places']
+            self.assertEqual((result['summary']['exit'], result['interrupted']), (2, True))
+            self.assertEqual([note for note in result['notes'] if note.startswith('interrupted')],
+                             [f'interrupted after {done} of {places} places'])
+            self.assertTrue(1 <= done < places, out)
+
+    def test_an_interrupt_before_the_first_place_only_says_so(self):
+        process = self.start(self.project(MANY, 'early'), '--check', 'sleep 30; grep -q STEP step.py')
+        line = process.stderr.readline()
+        while line and 'clean run 1 of 3' not in line:
+            line = process.stderr.readline()
+        self.assertTrue(line, 'the first clean run did not begin')  # it is long, so the signal comes in the middle of it
+        process.send_signal(signal.SIGINT)
+        out, err = process.communicate()
+        self.assertEqual((process.returncode, out), (2, ''))
+        self.assertTrue(err.endswith('fault-planter: interrupted\n'), err)
+        self.assertEqual(os.listdir(self.boxes), [])
 
     def test_a_second_interrupt_does_not_stop_the_clean_up(self):
         name = f'{500 + os.getpid() / 1e6:.6f}'

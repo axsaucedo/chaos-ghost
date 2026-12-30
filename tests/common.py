@@ -21,8 +21,8 @@ outside_only = unittest.skipIf(CONTAINED, 'about containment, and a sandbox cann
 
 class Case(unittest.TestCase):
     def setUp(self):
-        os.makedirs(ROOT + '/tmp', exist_ok=True)
-        self.dir = tempfile.mkdtemp(prefix='check-', dir=ROOT + '/tmp')
+        # The system's temporary folder. In a sandbox a repository made inside the project's own folder is refused.
+        self.dir = tempfile.mkdtemp(prefix='check-')
         self.addCleanup(shutil.rmtree, self.dir)
         self.boxes = self.dir + '/boxes'
         os.mkdir(self.boxes)

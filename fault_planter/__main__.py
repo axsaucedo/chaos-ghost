@@ -234,22 +234,30 @@ def measure(args, box, base, marks, clock):
         drawing.now(f'{turn} {name}', said=False)
         past.append(timed(fix) if fix['files'] else fix)
         drawing.done(past[-1], f"{turn} {past[-1]['outcome']} {name}")
-    done = []
-    for number, fault in enumerate(order, 1):
-        if not fits(last):
-            notes.append(f'the budget of {budget.spell(args.budget)} ended the run after {len(done)} of {places} places')
-            break
-        turn, place = f'{number} of {len(order)}', f"{fault['file']}:{fault['line']}"
-        drawing.now(f'{turn} {place}', said=False)
-        done.append(timed(fault))
-        drawing.done(done[-1], f"{turn} {done[-1]['outcome']} {place} {fault['id']}")
+    done, stopped = [], False
     undone = any(fix['files'] for fix in past)
-    if done or undone:
-        for command in args.check:
-            drawing.now(f'clean run after the last fault: {command}')
-            limit = max(budget.left(clock), limits[command])
-            if clean_check(box, command, known, limit)[0] is None:
-                raise Stop(f'the last clean run does not end within {budget.spell(limit)}: {command}')
+    try:
+        for number, fault in enumerate(order, 1):
+            if not fits(last):
+                notes.append(f'the budget of {budget.spell(args.budget)} ended the run after {len(done)} of {places} places')
+                break
+            turn, place = f'{number} of {len(order)}', f"{fault['file']}:{fault['line']}"
+            drawing.now(f'{turn} {place}', said=False)
+            done.append(timed(fault))
+            drawing.done(done[-1], f"{turn} {done[-1]['outcome']} {place} {fault['id']}")
+        if done or undone:
+            for command in args.check:
+                drawing.now(f'clean run after the last fault: {command}')
+                limit = max(budget.left(clock), limits[command])
+                if clean_check(box, command, known, limit)[0] is None:
+                    raise Stop(f'the last clean run does not end within {budget.spell(limit)}: {command}')
+    except KeyboardInterrupt:
+        # Without a place done there is nothing to report. A part of a run is not recorded, so it has no record either.
+        if not done:
+            raise
+        stopped = True
+        notes.append(f'interrupted after {len(done)} of {places} places')
+        notes.append('the clean run after the last fault is missing, so a check that turned flaky can count as a catch')
     done = [settle(fault, known) for fault in done]
     past = [settle(fix, known) if fix['files'] else fix for fix in past]
     checks = naming.table(known, done, [fix for fix in past if fix['files']])
@@ -283,7 +291,11 @@ def measure(args, box, base, marks, clock):
     summary = reporting.summary(done, places, args.seed)
     if args.count == 0 and undone:
         summary['exit'] = 0
-    return {'summary': summary, 'faults': done, 'past': past, 'checks': checks, 'notes': notes}
+    result = {'summary': summary, 'faults': done, 'past': past, 'checks': checks, 'notes': notes}
+    if stopped:
+        summary['exit'] = 2
+        result['interrupted'] = True  # only then, since the JSON keys of a whole run are fixed
+    return result
 
 
 def tell(changed):
@@ -328,7 +340,7 @@ def main():
     drawing.end()
     result['notes'] += marked
     count, planted = result['summary'], len(result['faults']) - result['summary']['harmless']
-    if count['exit'] == 2:
+    if count['exit'] == 2 and not result.get('interrupted'):
         tell(changed)
         raise Stop('no valid fault' + (
             f', all {planted} do not build' if planted else
@@ -340,7 +352,9 @@ def main():
     new, content = record.entry(project, commit, args, result), record.read(kept)
     change = record.change(content, new)
     unwritten = None
-    if not changed:
+    if result.get('interrupted'):
+        change = 'interrupted, so nothing is written to the record: a part of a run cannot be compared with a whole one'
+    elif not changed:
         try:
             record.append(kept, content, new)
         except OSError as error:
