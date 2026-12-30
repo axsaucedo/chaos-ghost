@@ -101,6 +101,7 @@ The checks start the real program from outside, on small projects that they make
 make lint      # standard library only, and none of the tools that FORBIDDEN.md rules out
 make test      # five to ten minutes. Needs a C compiler, and skips some checks without Go or Rust
 make holdout   # 10 to 15 minutes
+make test-all  # both with one count, and red if a check is skipped: before a merge, with make lint
 ```
 
 [adrs/](adrs/README.md) says how it is built.
