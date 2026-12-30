@@ -6,6 +6,7 @@ import re
 import shutil
 import signal
 import subprocess
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -45,6 +46,8 @@ TARIFF = {'tariff/rate.py': RATE, 'tariff/label.py': LABEL, 'verify.sh': VERIFY,
 SEATS = 'def seats(rows):\n    return rows * 4 + 2\n'
 CACHED = 'test:\n\t@PYTHONDONTWRITEBYTECODE= python3 -c "from plan import seats; assert [seats(3), seats(5)] == [14, 22]"\n'
 PLAN = {'plan.py': SEATS, 'Makefile': CACHED}
+# A check that stays writes down its own id, for end_own.
+STAY = "import os, time; open('own-id', 'w').write(str(os.getpid())); time.sleep(900)"
 UNSEEN = {f'part_{x}.py': f'def {x}(n):\n    first = n + 1\n    second = first * 3\n    return second - 4\n' for x in 'abc'}
 
 
@@ -78,24 +81,56 @@ class Counting(Lab):
 
     def test_intent_01_check_that_hangs_is_a_timeout_and_is_ended(self):
         mark = 'hang' + uuid.uuid4().hex
-        wait = f'python3 -c "import time; time.sleep(900)" {mark}'
+        wait = f'python3 -c "{STAY}" {mark}'
         project = self.project({'size.py': 'def size():\n    return 3\n',
                                 'Makefile': f'test:\n\t@python3 -c "import size; assert size.size() == 3" 2>&1 | grep -q Error && {wait} || true\n'})
-        self.addCleanup(kill, mark)
+        end_own(self, mark)
         code, data, _, _ = self.plant(project, '--count', 1, '--json')
         fault = data['faults'][0]
-        self.assertTrue(gone(mark), 'the hanging check still runs')
+        self.assertTrue(gone(mark), left(mark))
         self.assertEqual(self.by_hand(project, fault, seconds=10)[0], 'timeout')
         self.assertEqual((code, fault['outcome'], data['summary']['timeout']), (1, 'timeout', 1))
         self.assertEqual((data['summary']['caught'], data['summary']['missed']), (0, 0))
 
 
-def kill(mark):
-    for pid in processes(mark):
-        try:
-            os.kill(pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
+def left(mark):
+    """What still runs, with its id and command, for the message of a check that fails."""
+    return 'still runs: ' + subprocess.run(['/usr/bin/pgrep', '-fl', mark], capture_output=True, text=True).stdout
+
+
+def shown(pid):
+    """The start time and the command of a process, or nothing when it is gone."""
+    return subprocess.run(['/bin/ps', '-ww', '-o', 'lstart=,command=', '-p', str(pid)], capture_output=True, text=True).stdout.strip()
+
+
+def end_own(test, mark):
+    """Ends at the end of the test what its checks left running, by the ids that they wrote down themselves in the file own-id.
+    The tool deletes the copies with these files, so they are read while it works. An id that has another start time by then is somebody else's."""
+    seen, over = {}, threading.Event()
+
+    def watch():
+        while not over.wait(0.05):
+            for folder, _, files in os.walk(test.base):
+                if 'own-id' in files:
+                    try:
+                        pid = int(Path(folder, 'own-id').read_text())
+                    except (OSError, ValueError):
+                        continue  # deleted by now, or not yet written
+                    if pid not in seen and mark in (now := shown(pid)):
+                        seen[pid] = now
+    thread = threading.Thread(target=watch, daemon=True)
+
+    def end():
+        over.set()
+        thread.join()
+        for pid, then in seen.items():
+            if shown(pid) == then:
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+    thread.start()
+    test.addCleanup(end)
 
 
 class WorkingCopy(Lab):
@@ -164,18 +199,19 @@ python3 -c 'from plan import seats; assert [seats(3), seats(5)] == [14, 22]'
     def test_intent_02_background_process_of_a_check_is_ended(self):
         mark = 'left' + uuid.uuid4().hex
         # It has its own session and holds the check's standard output open.
-        spawn = f"import subprocess\nsubprocess.Popen(['python3', '-c', 'import time; time.sleep(900)', '{mark}'], start_new_session=True)\n"
+        # The second is for end_own, which reads the id while the copy is there.
+        spawn = f"import subprocess, time\nsubprocess.Popen(['python3', '-c', {STAY!r}, '{mark}'], start_new_session=True)\ntime.sleep(1)\n"
         project = self.project({**PLAN, 'testing/spawn.py': spawn, 'Makefile': 'test:\n\t@python3 testing/spawn.py\n' + CACHED[6:]})
-        self.addCleanup(kill, mark)
+        end_own(self, mark)
         code, data, _, _ = self.plant(project, '--count', 1, '--json')
-        self.assertTrue(gone(mark), 'the background process still runs')
+        self.assertTrue(gone(mark), left(mark))
         self.assertEqual((code, data['summary']['caught']), (0, 1))
 
     def test_intent_02_ctrl_c_leaves_no_copy_and_no_process(self):
         mark = 'stop' + uuid.uuid4().hex
-        project = self.project({**PLAN, 'Makefile': f'test:\n\t@python3 -c "import time; time.sleep(100)" {mark}\n'})
-        self.addCleanup(kill, mark)
+        project = self.project({**PLAN, 'Makefile': f'test:\n\t@python3 -c "{STAY}" {mark}\n'})
         before = walk(project)
+        end_own(self, mark)
         run = self.start(project, '--record', self.record)
         end = time.time() + 60
         while run.poll() is None and not processes(mark) and time.time() < end:
@@ -192,7 +228,7 @@ python3 -c 'from plan import seats; assert [seats(3), seats(5)] == [14, 22]'
             self.fail('Ctrl-C does not end the run')
         self.there(err)
         self.assertNotEqual(run.returncode, 0)
-        self.assertTrue(gone(mark), 'the check still runs')
+        self.assertTrue(gone(mark), left(mark))
         self.assertEqual(self.boxes(), [])
         self.assertEqual(walk(project), before)
 
