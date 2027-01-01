@@ -323,11 +323,11 @@ sh docs/walkthrough/demo.sh
 python3 -m fault_planter tmp/demo/shop --record tmp/demo/record.jsonl --past 0; echo status $?; git -C tmp/demo/shop status --short; ls "$TMPDIR" | grep '^fp-'
 ```
 
-![Two outcomes, then interrupted, and a clean terminal](docs/walkthrough/19-stopped.svg)
+![Three outcomes, then the report of a run that was interrupted, and status 2](docs/walkthrough/19-stopped.svg)
 
 *The run after eight seconds, 100 columns. The picture script sends the same signal that Ctrl-C sends, and prints the status. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
 
-- **Right:** `interrupted`, the cursor is back, the live line is gone, and after `status 2` nothing more is printed. `git status` and the search for left folders have nothing to say. No report comes: the work of a stopped run is lost.
+- **Right:** the live line is gone, the report of the faults tried so far comes with the note `interrupted after N of M places`, the cursor is back, and the status is 2. A second note says that the clean run after the last fault is missing. The picture is from before that note. `git status` and the search for left folders have nothing to say.
 - **Broken:** a cursor that stays hidden, or a folder `fp-...` at the end. Another run that is still going has one too.
 
 ## Try it on your own things
@@ -353,7 +353,6 @@ python3 -m fault_planter tmp/demo/shop --record tmp/own-record.jsonl --count 3 -
 - Linux and Windows. The sandbox is the one of macOS.
 - Faults in languages other than Python, Go, Rust, JavaScript, TypeScript and C. Other files are counted and left alone.
 - A way to tell harmless misses from real ones. In a trial about a third of the misses in product code were harmless.
-- A report from a run that you stop. Its work is lost.
 - The planted change in the progress line. You see it only in the report.
 - Checks that open a terminal of their own. The sandbox gives out none, so they fail before anything is planted.
 - A second opinion on the faults from another tool, mutmut for example. It could not be installed.
@@ -366,4 +365,4 @@ python3 -m fault_planter tmp/demo/shop --record tmp/own-record.jsonl --count 3 -
 make test
 ```
 
-It runs 89 checks in five to ten minutes and prints how many have a source of truth that is not us. They are in `tests`. `make holdout` runs 44 more, written by workers who did not build the features, in about ten minutes. Read `fault_planter/__main__.py` first: `main` and `measure` are the whole run from top to bottom. The design is in `.github/adrs/001-fault-planter/adrs/ADR-001-how-a-run-works.md`. `sh docs/walkthrough/pictures.sh` takes all pictures of the tour again, in about six minutes, and makes `tmp/demo` new for each.
+It runs 92 checks in five to ten minutes and prints how many have a source of truth that is not us. They are in `tests`. `make holdout` runs 44 more, written by workers who did not build the features, in about ten minutes. Read `fault_planter/__main__.py` first: `main` and `measure` are the whole run from top to bottom. The design is in `.github/adrs/001-fault-planter/adrs/ADR-001-how-a-run-works.md`. `sh docs/walkthrough/pictures.sh` takes all pictures of the tour again, in about six minutes, and makes `tmp/demo` new for each.

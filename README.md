@@ -61,7 +61,9 @@ A past bug is a commit that says fix or bug or closes an issue, but not a revert
 
 **How long it takes.** One run of your checks, times the faults, and more: the checks run three times before the first fault and once after the last, a miss costs one whole run, and a catch is often run a second time. So with checks that take a minute, the default budget of 10 minutes plants about four faults. Give `--check` a quick part of your checks, or plant only what a branch changed.
 
-**What it does to your machine.** Your working copy is never written to. The tool compares every file before and after, and says so if something changed. Faulty code runs in a copy, in a sandbox: it can write only there, open no connection beyond localhost, and not signal your other programs. It gets a short list of environment variables and none of your tokens, unless you pass one with `--env`. Two things stay open. Faulty code can reach services on localhost, so stop a local database that you care about. And it can read files outside the project, keys and tokens in your home folder too. A proxy or a tunnel on localhost is a way out for what it reads. One thing is not covered: a process that a check starts in a session of its own, and that leaves the copy for another folder, runs on after the tool has ended, still inside the sandbox. Each run adds a line to `~/.local/state/fault-planter/record.jsonl`, which holds the commands, so do not write a secret into one.
+**When you stop it.** Ctrl-C, SIGTERM or SIGHUP stops a run at once. If a planted fault was already tried, the report of those tried so far is printed, with the note `interrupted after N of M places` and status 2, and nothing is written to the record. The clean run after the last fault is missing then, so a check that turned flaky can count as a catch: a second note says so. Before that the run only says that it was interrupted.
+
+**What it does to your machine.** Your working copy is never written to. The tool compares every file before and after, and says so if something changed. Faulty code runs in a copy, in a sandbox: it can write only there, open no connection beyond localhost, and not signal your other programs. It gets a short list of environment variables and none of your tokens, unless you pass one with `--env`. When a check is over, the tool ends the check's own programs, and every other program of yours whose working folder is still in that copy. Two things stay open. Faulty code can reach services on localhost, so stop a local database that you care about. And it can read files outside the project, keys and tokens in your home folder too. A proxy or a tunnel on localhost is a way out for what it reads. One thing is not covered: a process that a check starts in a session of its own, and that leaves the copy for another folder, runs on after the tool has ended, still inside the sandbox. Each run adds a line to `~/.local/state/fault-planter/record.jsonl`, which holds the commands, so do not write a secret into one.
 
 ## What works
 
@@ -83,15 +85,15 @@ A past bug is a commit that says fix or bug or closes an issue, but not a revert
 - A pass mark, and any judgement by a model
 - A way to tell harmless misses from real ones
 
-**Take care:** a run that you stop with Ctrl-C prints no report, so its work is lost. A check that opens a terminal of its own fails before anything is planted, because the sandbox gives out none: leave it out with `--check`. The tool copies the whole folder, ignored files too, so a project with gigabytes of build output takes long. After a hard kill or a power loss that copy, with a `.env` if you have one, stays in your temporary folder as `fp-*`, and no later run removes it. Few people have used it yet: please [open an issue](https://github.com/axsaucedo/chaos-ghost/issues) when a number looks wrong.
+**Take care:** a check that opens a terminal of its own fails before anything is planted, because the sandbox gives out none: leave it out with `--check`. The tool copies the whole folder, ignored files too, so a project with gigabytes of build output takes long. After a hard kill or a power loss that copy, with a `.env` if you have one, stays in your temporary folder as `fp-*`, and no later run removes it. Few people have used it yet: please [open an issue](https://github.com/axsaucedo/chaos-ghost/issues) when a number looks wrong.
 
 ## How it is checked
 
 The checks start the real program from outside, on small projects that they make, and each says where its expected answer comes from.
 
-- `make test` has 89 checks. 54 get their answer from something that is not us: 47 from a real program run live, such as git, the shell, a test runner or the sandbox, 6 from recorded output and 1 from a specification. The other 35 rest on our own rule.
+- `make test` has 92 checks. 57 get their answer from something that is not us: 50 from a real program run live, such as git, the shell, a test runner or the sandbox, 6 from recorded output and 1 from a specification. The other 35 rest on our own rule.
 - `make holdout` has 44 more, written from the design by somebody who did not see the code.
-- On 27 December 2026, on a Mac with Go and Rust, 87 of the 89 checks passed and none failed, and all 44 holdout checks passed. Two were skipped and say why: they need clones of two public projects in `tmp/clones`, which the repository does not hold. `tests.test_budget` measures seconds: on a very busy machine it can fail, and passes alone, with `python3 -m tests quarter`.
+- On 27 December 2026, on a Mac with Go and Rust, 87 of the 89 checks of that day passed and none failed, and all 44 holdout checks passed. Two were skipped and say why: they need clones of two public projects in `tmp/clones`, which the repository does not hold. `tests.test_budget` measures seconds: on a very busy machine it can fail, and passes alone, with `python3 -m tests quarter`.
 - On 24 December 2026 the tool ran on copies of five public projects (big.js, jsmn, whatwg-mimetype, bottle and mistune), and 38 of its results were repeated by hand in a fresh clone. All agreed. The same trial found three wrong numbers, which are fixed and have checks now. [The record of that trial](.github/adrs/001-fault-planter/learnings/trial-learnings.md) has the details.
 - On its own checks the tool has only run samples, because one fault there costs minutes. The last one caught 7 of 10. The four samples missed 16 faults in all: 9 were real gaps, and each has a check now, 1 was a fault that a check outside the sample catches, and 6 we take to be harmless, such as "and" to "or" in a message.
 
@@ -99,6 +101,7 @@ The checks start the real program from outside, on small projects that they make
 make lint      # standard library only, and none of the tools that FORBIDDEN.md rules out
 make test      # five to ten minutes. Needs a C compiler, and skips some checks without Go or Rust
 make holdout   # 10 to 15 minutes
+make test-all  # both with one count, and red if a check is skipped: before a merge, with make lint
 ```
 
 [adrs/](adrs/README.md) says how it is built.
