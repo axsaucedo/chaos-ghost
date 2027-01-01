@@ -18,7 +18,7 @@ class Lint(Case):
             shutil.copytree(f'{ROOT}/{name}', f'{self.dir}/{name}')
         for name in 'Makefile', 'FORBIDDEN.md':
             shutil.copy(f'{ROOT}/{name}', self.dir)
-        self.assertEqual(self.lint('import json')[0], True)
+        self.assertEqual(self.lint('import json; print(json)')[0], True)
         for line, reason in (('import requests', 'requests is not in'), ('from yaml import load', 'yaml is not in'),
                              ('import mutmut', 'mutmut is forbidden'), ('import cosmic_ray', 'cosmic-ray is forbidden'),
                              ("PROGRAM = ['cargo', 'mutants']; X = 'cargo-mutants --json'", 'cargo-mutants is forbidden'),
